@@ -16,10 +16,13 @@ jobs:
         key: ${{ runner.os }}-${{ hashFiles('**/composer.lock') }}
 
     - uses: php-actions/composer@v6
+      with:
+        php_extensions: mbstring
 
     - uses: php-actions/phpunit@v4
       with:
         php_version: '7.4'
+        php_extensions: mbstring
         configuration: 'phpunit.xml'
         testsuite: 'unit'
 
@@ -36,10 +39,13 @@ jobs:
         key: ${{ runner.os }}-${{ hashFiles('**/composer.lock') }}
 
     - uses: php-actions/composer@v6
+      with:
+        php_extensions: mbstring
 
     - uses: php-actions/phpunit@v4
       with:
         php_version: '8.2'
+        php_extensions: mbstring
         configuration: 'phpunit.xml'
         testsuite: 'unit'
 
@@ -56,9 +62,12 @@ jobs:
         key: ${{ runner.os }}-${{ hashFiles('**/composer.lock') }}
 
     - uses: php-actions/composer@v6
+      with:
+        php_extensions: mbstring
 
     - uses: php-actions/phpunit@v4
       with:
         php_version: '8.4'
+        php_extensions: mbstring
         configuration: 'phpunit.xml'
         testsuite: 'unit'
