@@ -23,6 +23,10 @@ Using composer will make easier to upgrade the library if needed (`composer u`)
 
 Alternatively you can add the source as you wish to your plugin, add the `require` statement and make sure to use the trait.
 
+Plugins with a daemon can also use `MipsDaemonTrait`. It provides `sendToDaemon()` and requires the plugin class to implement `public static function deamon_info(): array`. Override `getSocketPort()` with a valid port when using `sendToDaemon()`. Plugins without a daemon do not need to use this trait.
+
+Plugins using the Python requirement helpers can also use `MipsPythonRequirementsTrait`.
+
 ## Running eqLogic function asynchronously
 
 To run a function asynchronously we will use the cron system of Jeedom.
