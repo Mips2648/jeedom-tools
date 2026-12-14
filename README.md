@@ -27,6 +27,138 @@ Plugins with a daemon can also use `MipsDaemonTrait`. It provides `sendToDaemon(
 
 Plugins using the Python requirement helpers can also use `MipsPythonRequirementsTrait`.
 
+## Traits and their methods
+
+All traits are available through Composer. No trait requires another trait to work; add only the traits needed by the plugin.
+
+### `MipsEqLogicTrait`
+
+General helpers for an eqLogic plugin:
+
+- `createCommandsFromConfigFile()` creates commands from a JSON configuration file.
+- `createCommandsFromConfig()` creates or updates commands from an array.
+- `getCmdInfoValue()` reads the value of a command.
+
+Example:
+
+```PHP
+class pluginTemplate extends eqLogic {
+    use MipsEqLogicTrait;
+}
+```
+
+### `MipsDaemonTrait`
+
+Optional helpers for plugins that communicate with a daemon:
+
+- `sendToDaemon()` checks the daemon state and sends a payload to the configured socket.
+- `deamon_info(): array` must be implemented by the plugin class.
+- `getSocketPort()` may be overridden by the plugin class; its default value is `0` and is rejected by `sendToDaemon()`.
+
+The plugin must implement a daemon status method with this compatible signature:
+
+```PHP
+public static function deamon_info(): array
+```
+
+Example:
+
+```PHP
+class pluginTemplate extends eqLogic {
+    use MipsEqLogicTrait;
+    use MipsDaemonTrait;
+
+    protected static function getSocketPort() {
+        return 12345;
+    }
+}
+```
+
+### `MipsPythonRequirementsTrait`
+
+Optional helpers for plugins that manage Python dependencies:
+
+- `pythonRequirementsInstalled()` checks whether all requirements are installed and satisfy the requested versions.
+- `getRequiredPackageDetail()` parses a requirement line.
+- `getInstalledPackageDetail()` checks a package and extracts its installed version.
+
+These three methods are private implementation helpers.
+
+Example:
+
+```PHP
+class pluginTemplate extends eqLogic {
+    use MipsPythonRequirementsTrait;
+
+    public static function dependancy_info(): array {
+        $return = array();
+        $return['log'] = log::getPathToLog(__CLASS__ . '_update');
+        $return['progress_file'] = jeedom::getTmpFolder(__CLASS__) . '/dependance';
+        $return['state'] = 'ok';
+        if (file_exists(jeedom::getTmpFolder(__CLASS__) . '/dependance')) {
+        $return['state'] = 'in_progress';
+        } elseif (!file_exists(self::PYTHON_PATH)) {
+        $return['state'] = 'nok';
+        } elseif (!self::pythonRequirementsInstalled(self::PYTHON_PATH, __DIR__ . '/../../resources/requirements.txt')) {
+        $return['state'] = 'nok';
+        }
+        return $return;
+    }
+}
+```
+
+## Migration from v2 to v3
+
+Version 3 extracts optional functionality from `MipsEqLogicTrait` into dedicated traits.
+
+### Before: v2
+
+```PHP
+class pluginTemplate extends eqLogic {
+    use MipsEqLogicTrait;
+}
+```
+
+In v2, daemon methods and Python requirement helpers were part of `MipsEqLogicTrait`.
+
+### After: v3
+
+Keep `MipsEqLogicTrait` for general eqLogic helpers. Add `MipsDaemonTrait` only to plugin classes with a daemon, and add `MipsPythonRequirementsTrait` only to plugin classes that manage Python requirements.
+
+```PHP
+class pluginTemplate extends eqLogic {
+    use MipsEqLogicTrait;
+    use MipsDaemonTrait;
+    use MipsPythonRequirementsTrait;
+
+    protected static function getSocketPort() {
+        return 12345;
+    }
+
+    public static function dependancy_info(): array {
+        $return = array();
+        $return['log'] = log::getPathToLog(__CLASS__ . '_update');
+        $return['progress_file'] = jeedom::getTmpFolder(__CLASS__) . '/dependance';
+        $return['state'] = 'ok';
+        if (file_exists(jeedom::getTmpFolder(__CLASS__) . '/dependance')) {
+        $return['state'] = 'in_progress';
+        } elseif (!file_exists(self::PYTHON_PATH)) {
+        $return['state'] = 'nok';
+        } elseif (!self::pythonRequirementsInstalled(self::PYTHON_PATH, __DIR__ . '/../../resources/requirements.txt')) {
+        $return['state'] = 'nok';
+        }
+        return $return;
+    }
+}
+```
+
+Migration checklist:
+
+1. Update the Composer package and regenerate the autoloader with `composer update mips/jeedom-tools`.
+2. Add `use MipsPythonRequirementsTrait;` to plugin classes that need the Python requirement helpers.
+
+Plugins that have no daemon and do not manage Python requirements need no code change beyond upgrading to v3 if they already use `MipsEqLogicTrait`.
+
 ## Running eqLogic function asynchronously
 
 To run a function asynchronously we will use the cron system of Jeedom.
