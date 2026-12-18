@@ -2,17 +2,18 @@
 
 use PHPUnit\Framework\TestCase;
 
-require_once __DIR__ . '/../src/MipsPythonRequirementsTrait.php';
+require_once __DIR__ . '/../src/Helpers/PythonRequirementsTrait.php';
 
 class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_approx() {
         $trait = new class {
-            use MipsPythonRequirementsTrait {
+            use Mips\Helpers\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
 
+        $details = [];
         $result = $trait->getRequiredPackageDetail('jeedomdaemon ~=1.0.0', $details);
         $this->assertTrue($result);
         $this->assertCount(7, $details);
@@ -26,11 +27,12 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_greaterthan() {
         $trait = new class {
-            use MipsPythonRequirementsTrait {
+            use Mips\Helpers\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
 
+        $details = [];
         $result = $trait->getRequiredPackageDetail('jeedomdaemon>= 1.0.0', $details);
         $this->assertTrue($result);
         $this->assertCount(7, $details);
@@ -44,11 +46,12 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_greater_or_equal() {
         $trait = new class {
-            use MipsPythonRequirementsTrait {
+            use Mips\Helpers\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
 
+        $details = [];
         $result = $trait->getRequiredPackageDetail('requests>=2.31', $details);
         $this->assertTrue($result);
         $this->assertCount(7, $details);
@@ -62,11 +65,12 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_extra() {
         $trait = new class {
-            use MipsPythonRequirementsTrait {
+            use Mips\Helpers\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
 
+        $details = [];
         $result = $trait->getRequiredPackageDetail('pymodbus[serial] == 3.7.3', $details);
         $this->assertTrue($result);
         $this->assertCount(7, $details);
@@ -80,11 +84,12 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_extra_space() {
         $trait = new class {
-            use MipsPythonRequirementsTrait {
+            use Mips\Helpers\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
 
+        $details = [];
         $result = $trait->getRequiredPackageDetail('pymodbus [serial] == 3.7.3', $details);
         $this->assertTrue($result);
         $this->assertCount(7, $details);
@@ -98,11 +103,12 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_extra_set() {
         $trait = new class {
-            use MipsPythonRequirementsTrait {
+            use Mips\Helpers\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
 
+        $details = [];
         $result = $trait->getRequiredPackageDetail('SomeProject[foo, bar] >= 2.0', $details);
         $this->assertTrue($result);
         $this->assertCount(7, $details);
@@ -116,11 +122,12 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_environment_markers() {
         $trait = new class {
-            use MipsPythonRequirementsTrait {
+            use Mips\Helpers\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
 
+        $details = [];
         $result = $trait->getRequiredPackageDetail('requests [security] >= 2.8.1, == 2.8.* ; python_version < "2.7"', $details);
         $this->assertTrue($result);
         $this->assertCount(7, $details);
@@ -134,11 +141,12 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_equal() {
         $trait = new class {
-            use MipsPythonRequirementsTrait {
+            use Mips\Helpers\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
 
+        $details = [];
         $result = $trait->getRequiredPackageDetail('jeedomdaemon==1.0.0', $details);
         $this->assertTrue($result);
         $this->assertCount(7, $details);
@@ -152,11 +160,12 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_package_with_hyphen() {
         $trait = new class {
-            use MipsPythonRequirementsTrait {
+            use Mips\Helpers\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
 
+        $details = [];
         $result = $trait->getRequiredPackageDetail('python-slugify~=8.0.4', $details);
         $this->assertTrue($result);
         $this->assertCount(7, $details);
@@ -170,11 +179,12 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_only_name() {
         $trait = new class {
-            use MipsPythonRequirementsTrait {
+            use Mips\Helpers\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
 
+        $details = [];
         $result = $trait->getRequiredPackageDetail('jeedomdaemon', $details);
         $this->assertTrue($result);
         $this->assertCount(3, $details);
@@ -184,44 +194,47 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_lowerthan() {
         $trait = new class {
-            use MipsPythonRequirementsTrait {
+            use Mips\Helpers\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
 
+        $details = [];
         $result = $trait->getRequiredPackageDetail('jeedomdaemon<=1.0.0', $details);
         $this->assertFalse($result);
     }
 
     public function testgetRequiredPackageDetail_wrongSyntax() {
         $trait = new class {
-            use MipsPythonRequirementsTrait {
+            use Mips\Helpers\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
 
+        $details = [];
         $result = $trait->getRequiredPackageDetail('jeedomdaemon=1.0.0', $details);
         $this->assertFalse($result);
     }
 
     public function testgetRequiredPackageDetail_invalidPackage() {
         $trait = new class {
-            use MipsPythonRequirementsTrait {
+            use Mips\Helpers\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
 
+        $details = [];
         $result = $trait->getRequiredPackageDetail('_someproject', $details);
         $this->assertFalse($result);
     }
 
     public function testgetInstalledPackageDetail_present() {
         $trait = new class {
-            use MipsPythonRequirementsTrait {
+            use Mips\Helpers\PythonRequirementsTrait {
                 getInstalledPackageDetail as public;
             }
         };
-
+        $details = [];
         $result = $trait->getInstalledPackageDetail('jeedomdaemon', ['jeedomdaemon==1.1.0', 'anotherpackage==1.1.1'], $details);
         $this->assertTrue($result);
         $this->assertEquals('jeedomdaemon==1.1.0', $details[0]);
@@ -230,11 +243,12 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetInstalledPackageDetail_present_mix_case() {
         $trait = new class {
-            use MipsPythonRequirementsTrait {
+            use Mips\Helpers\PythonRequirementsTrait {
                 getInstalledPackageDetail as public;
             }
         };
 
+        $details = [];
         $result = $trait->getInstalledPackageDetail('unidecode', ['Unidecode==1.1.0', 'anotherpackage==1.1.1'], $details);
         $this->assertTrue($result);
         $this->assertEquals('Unidecode==1.1.0', $details[0]);
@@ -243,33 +257,36 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetInstalledPackageDetail_absent() {
         $trait = new class {
-            use MipsPythonRequirementsTrait {
+            use Mips\Helpers\PythonRequirementsTrait {
                 getInstalledPackageDetail as public;
             }
         };
 
+        $details = [];
         $result = $trait->getInstalledPackageDetail('jeedomdaemon', ['anotherpackage==1.1.1'], $details);
         $this->assertFalse($result);
     }
 
     public function testgetInstalledPackageDetail_absent_hyphen() {
         $trait = new class {
-            use MipsPythonRequirementsTrait {
+            use Mips\Helpers\PythonRequirementsTrait {
                 getInstalledPackageDetail as public;
             }
         };
 
+        $details = [];
         $result = $trait->getInstalledPackageDetail('Unidecode', ['requests-toolbelt==1.0.0', 'text-unidecode==1.3'], $details);
         $this->assertFalse($result);
     }
 
     public function testgetInstalledPackageDetail_absent_hyphen2() {
         $trait = new class {
-            use MipsPythonRequirementsTrait {
+            use Mips\Helpers\PythonRequirementsTrait {
                 getInstalledPackageDetail as public;
             }
         };
 
+        $details = [];
         $result = $trait->getInstalledPackageDetail('requests', ['requests-toolbelt==1.0.0', 'text-unidecode==1.3'], $details);
         $this->assertFalse($result);
     }

@@ -8,10 +8,8 @@
         }
     ],
     "autoload": {
-        "psr-0": {
-            "MipsEqLogicTrait": "src/",
-            "MipsDaemonTrait": "src/",
-            "MipsPythonRequirementsTrait": "src/"
+        "psr-4": {
+            "Mips\\Helpers\\": "src/Helpers/"
         }
     },
     "config": {

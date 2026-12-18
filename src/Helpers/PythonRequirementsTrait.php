@@ -1,6 +1,8 @@
 <?php
 
-trait MipsPythonRequirementsTrait {
+namespace Mips\Helpers;
+
+trait PythonRequirementsTrait {
     /**
      * Return the package detail from the requirement line if it is a valid requirement line
      *
@@ -12,7 +14,7 @@ trait MipsPythonRequirementsTrait {
      * - [3] the version
      * @return bool true if the requirement line is valid, false otherwise
      */
-    private static function getRequiredPackageDetail(string $requirementLine, &$packageDetail) {
+    private static function getRequiredPackageDetail(string $requirementLine, array &$packageDetail): bool {
         // regex explanation to match https://pip.pypa.io/en/stable/reference/requirement-specifiers/:
         // valid name: https://packaging.python.org/en/latest/specifications/name-normalization/
         // optional spaces
@@ -35,12 +37,12 @@ trait MipsPythonRequirementsTrait {
      * - [1] the version
      * @return bool true if the package is installed, false otherwise
      */
-    private static function getInstalledPackageDetail(string $packageName, array $installedPackages, &$packageDetail) {
+    private static function getInstalledPackageDetail(string $packageName, array $installedPackages, array &$packageDetail): bool {
         $packages = "||" . join("||", $installedPackages);
         return preg_match('/\|\|\K' . $packageName . '==([\d+\.?]+)/i', $packages, $packageDetail) === 1;
     }
 
-    private static function pythonRequirementsInstalled(string $pythonPath, string $requirementsPath) {
+    private static function pythonRequirementsInstalled(string $pythonPath, string $requirementsPath): bool {
         if (!file_exists($pythonPath) || !file_exists($requirementsPath)) {
             return false;
         }
@@ -53,14 +55,14 @@ trait MipsPythonRequirementsTrait {
                 $install = [];
                 if (self::getInstalledPackageDetail($package_details['name'], $packages_installed, $install)) {
                     if ($package_details['operator'] == '==' && $package_details['version'] != $install[1]) {
-                        log::add(__CLASS__, 'debug', "Package {$package_details['name']} version is {$install[1]} but version {$package_details['version']} is required");
+                        \log::add(__CLASS__, 'debug', "Package {$package_details['name']} version is {$install[1]} but version {$package_details['version']} is required");
                         return false;
                     } elseif (version_compare($package_details['version'], $install[1], '>')) {
-                        log::add(__CLASS__, 'debug', "Package {$package_details['name']} version is {$install[1]} but version at least {$package_details['version']} is required");
+                        \log::add(__CLASS__, 'debug', "Package {$package_details['name']} version is {$install[1]} but version at least {$package_details['version']} is required");
                         return false;
                     }
                 } else {
-                    log::add(__CLASS__, 'debug', "Package {$package_details['name']} seems not installed");
+                    \log::add(__CLASS__, 'debug', "Package {$package_details['name']} seems not installed");
                     return false;
                 }
             }

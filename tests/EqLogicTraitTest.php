@@ -2,14 +2,14 @@
 
 use PHPUnit\Framework\TestCase;
 
-require_once __DIR__ . '/../src/MipsEqLogicTrait.php';
 
-class MipsEqLogicTraitTest extends TestCase {
+
+class EqLogicTraitTest extends TestCase {
 
     // tests on GetCommandsFileContent
     public function testGetCommandsFileContent() {
         $trait = new class {
-            use MipsEqLogicTrait {
+            use Mips\Helpers\EqLogicTrait {
                 getCommandsFileContent as public; // make the method public
             }
         };

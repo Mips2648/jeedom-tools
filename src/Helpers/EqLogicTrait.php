@@ -1,16 +1,18 @@
 <?php
 
+namespace Mips\Helpers;
+
 /** @mixin \eqLogic */
-trait MipsEqLogicTrait {
+trait EqLogicTrait {
 	private static function getCommandsFileContent(string $filePath) {
 		if (!file_exists($filePath)) {
-			throw new RuntimeException("Fichier de configuration non trouvé:{$filePath}");
+			throw new \RuntimeException("Fichier de configuration non trouvé:{$filePath}");
 		}
 		$content = file_get_contents($filePath);
 		if (!is_json($content)) {
-			throw new RuntimeException("Fichier de configuration incorrecte:{$filePath}");
+			throw new \RuntimeException("Fichier de configuration incorrecte:{$filePath}");
 		}
-		$content = translate::exec($content, realpath($filePath));
+		$content = \translate::exec($content, realpath($filePath));
 		return json_decode($content, true);
 	}
 
@@ -22,11 +24,10 @@ trait MipsEqLogicTrait {
 	public function createCommandsFromConfig(array $commands) {
 		$link_cmds = array();
 		foreach ($commands as $cmdDef) {
-			/** @var cmd */
 			$cmd = $this->getCmd(null, $cmdDef["logicalId"]);
 			if (!is_object($cmd)) {
-				log::add(__CLASS__, 'debug', 'create:' . $cmdDef["logicalId"] . '/' . $cmdDef["name"]);
-				$cmd = new cmd();
+				\log::add(__CLASS__, 'debug', 'create:' . $cmdDef["logicalId"] . '/' . $cmdDef["name"]);
+				$cmd = new \cmd();
 				$cmd->setLogicalId($cmdDef["logicalId"]);
 				$cmd->setEqLogic_id($this->getId());
 				$cmd->setName(__($cmdDef["name"], __FILE__));
@@ -83,9 +84,7 @@ trait MipsEqLogicTrait {
 		}
 
 		foreach ($link_cmds as $cmd_logicalId => $link_logicalId) {
-			/** @var cmd */
 			$cmd = $this->getCmd(null, $cmd_logicalId);
-			/** @var cmd */
 			$linkCmd = $this->getCmd(null, $link_logicalId);
 
 			if (is_object($cmd) && is_object($linkCmd)) {
@@ -99,26 +98,25 @@ trait MipsEqLogicTrait {
 	 * @deprecated Use utils::executeAsync(__CLASS__, ...) instead
 	 */
 	private static function executeAsync(string $_method, $_option = null, $_date = 'now') {
-		log::add(__CLASS__, 'warning', "Method executeAsync from MipsEqLogicTrait is deprecated, please use utils::executeAsync(__CLASS__, ...) instead");
+		\log::add(__CLASS__, 'warning', "Method executeAsync from MipsEqLogicTrait is deprecated, please use utils::executeAsync(__CLASS__, ...) instead");
 
-		utils::executeAsync(__CLASS__, $_method, $_option, $_date);
+		\utils::executeAsync(__CLASS__, $_method, $_option, $_date);
 	}
 
-	public function getCmdInfoValue($logicalId, $default = '') {
+	public function getCmdInfoValue(string $logicalId, $default = ''): ?string {
 		$cmd = $this->getCmd(null, $logicalId);
 		if (!is_object($cmd)) return $default;
 		return $cmd->execCmd();
 	}
 
 	public static function getConfigForCommunity() {
-		/** @var plugin */
-		$plugin = plugin::byId(__CLASS__);
+		$plugin = \plugin::byId(__CLASS__);
 
 		$return = "<br>*Remplacez ce texte par une capture d'écran de la page santé Jeedom*<br><br>";
 		if ($plugin->getHasDependency()) {
-			if (file_exists(log::getPathToLog($plugin->getId() . '_update'))) {
+			if (file_exists(\log::getPathToLog($plugin->getId() . '_update'))) {
 				$return .= "Log des dépendances:<br>```<br><br>collez ici le contenu du log {$plugin->getId()}_update<br><br>```<br>";
-			} elseif (file_exists(log::getPathToLog($plugin->getId() . '_packages'))) {
+			} elseif (file_exists(\log::getPathToLog($plugin->getId() . '_packages'))) {
 				$return .= "Log des dépendances:<br>```<br><br>collez ici le contenu du log {$plugin->getId()}_packages<br><br>```<br>";
 			}
 		}
@@ -131,18 +129,18 @@ trait MipsEqLogicTrait {
 	}
 
 	protected static function logDebug(string $message, string $logicalId = '') {
-		log::add(__CLASS__, 'debug', $message, $logicalId);
+		\log::add(__CLASS__, 'debug', $message, $logicalId);
 	}
 
 	protected static function logInfo(string $message, string $logicalId = '') {
-		log::add(__CLASS__, 'info', $message, $logicalId);
+		\log::add(__CLASS__, 'info', $message, $logicalId);
 	}
 
 	protected static function logWarning(string $message, string $logicalId = '') {
-		log::add(__CLASS__, 'warning', $message, $logicalId);
+		\log::add(__CLASS__, 'warning', $message, $logicalId);
 	}
 
 	protected static function logError(string $message, string $logicalId = '') {
-		log::add(__CLASS__, 'error', $message, $logicalId);
+		\log::add(__CLASS__, 'error', $message, $logicalId);
 	}
 }
