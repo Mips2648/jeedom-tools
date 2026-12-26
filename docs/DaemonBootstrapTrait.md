@@ -12,7 +12,7 @@ Anything passed as a command-line argument (API key, user name, password...) can
 
 1. **Start**: `launchDaemon()` creates a one-time token and starts the daemon with non-sensitive arguments and `--token`.
 2. **Bootstrap**: the daemon sends the token to the plugin callback (a PHP file of the plugin). The callback checks it, consumes it and answers with the daemon configuration: the API key and any extra values (user, password...).
-3. **Run**: the daemon is reachable through its transport (TCP port or Unix socket, depending on the trait you chose). It still uses the API key to authenticate its calls to the plugin callback, which checks it with `isDaemonRequestAuthorized()`.
+3. **Run**: the daemon is reachable through its transport (TCP port or Unix socket, depending on the trait you chose). It still uses the API key to authenticate its calls to the plugin callback, which checks it with `denyUnauthorizedDaemonRequest()`.
 
 ## Methods
 
@@ -20,7 +20,8 @@ Anything passed as a command-line argument (API key, user name, password...) can
 | --- | --- | --- |
 | `launchDaemon(string $python, string $script, string $callback, array $extraArgs = []): void` | public static | Starts the daemon. |
 | `handleDaemonBootstrapRequest(): void` | public static | To call at the top of the callback file; answers bootstrap requests. |
-| `isDaemonRequestAuthorized(): bool` | public static | To use in the callback file instead of `jeedom::apiAccess(init('apikey'), ...)`: checks the API key of a daemon request, sent in the `X-API-Key` header or in the url. |
+| `denyUnauthorizedDaemonRequest(): void` | public static | To call at the top of the callback file, instead of the `jeedom::apiAccess(init('apikey'), ...)` check: stops the script with HTTP 401 if the daemon request does not carry the right API key. |
+| `isDaemonRequestAuthorized(): bool` | public static | Checks the API key of a daemon request, sent in the `X-API-Key` header or in the url, without stopping the script. |
 | `getDaemonRequestApiKey(): string` | public static | Reads that API key (used by `isDaemonRequestAuthorized()`). |
 | `createDaemonBootstrapToken(): string` | public static | Creates a one-time token (used by `launchDaemon()`). |
 | `getDaemonBootstrapData(): array` | protected static, **overridable** | Returns `[]` by default; override it in the plugin class to give the daemon its own secrets. |
@@ -41,9 +42,9 @@ Builds the command line and runs it in the background, with the output appended 
 
 `$extraArgs` adds more arguments (`['--cycle' => 0.5]`); keep them **non-sensitive**, as they are visible in `ps`. Every value is passed through `escapeshellarg()`.
 
-`jeedomdaemon` v3 sends the API key in the `X-API-Key` header of its requests to the callback. If needed, `['--apikeytransport' => 'url']` in `$extraArgs` makes it send the key in the url (`?apikey=...`) as before v3. **This is not recommended**: the url, API key included, ends up in the access logs of the web server. `isDaemonRequestAuthorized()` accepts both, so there is no reason to use it once the callback is updated.
+`jeedomdaemon` v3 sends the API key in the `X-API-Key` header of its requests to the callback. If needed, `['--apikeytransport' => 'url']` in `$extraArgs` makes it send the key in the url (`?apikey=...`) as before v3. **This is not recommended**: the url, API key included, ends up in the access logs of the web server. `denyUnauthorizedDaemonRequest()` accepts both, so there is no reason to use it once the callback is updated.
 
-### `isDaemonRequestAuthorized()` and `getDaemonRequestApiKey()`
+### `denyUnauthorizedDaemonRequest()`, `isDaemonRequestAuthorized()` and `getDaemonRequestApiKey()`
 
 Every request of the daemon to the callback (the start-up test `GET <callback>?test=1` and the `POST` of data) carries the plugin API key:
 
@@ -52,7 +53,11 @@ Every request of the daemon to the callback (the start-up test `GET <callback>?t
 
 `getDaemonRequestApiKey()` is the single place where the key is read: the header first, then the `apikey` parameter of the request (url, then POST form), or `''` if there is none. `init('apikey')` cannot be used for this, since it does not read headers.
 
-`isDaemonRequestAuthorized()` passes that key to `jeedom::apiAccess()` for the plugin and returns the result; it returns `false` when the request carries no key. Call it once at the top of the callback, after `handleDaemonBootstrapRequest()`: it covers both the test and the data, whatever the daemon version.
+`isDaemonRequestAuthorized()` passes that key to `jeedom::apiAccess()` for the plugin and returns the result; it returns `false` when the request carries no key.
+
+`denyUnauthorizedDaemonRequest()` is what the callback should call, once at the top, right after `handleDaemonBootstrapRequest()`: it does nothing for an authorized request, and otherwise logs a warning, answers **HTTP 401** and stops the script. It covers both the start-up test and the data, whatever the daemon version.
+
+The 401 is what makes the refusal visible: the daemon only looks at the HTTP status of the answer. The usual check of Jeedom callbacks, `echo` a message then `die()`, answers HTTP 200: the daemon then believes the start-up test succeeded and starts, and every piece of data it sends is silently dropped. Use `isDaemonRequestAuthorized()` only if you need a different answer, and then make sure to send an HTTP error status.
 
 The bootstrap request itself carries no API key; it is handled by `handleDaemonBootstrapRequest()`, before this check.
 
@@ -105,17 +110,14 @@ public static function deamon_start() {
 }
 ```
 
-**2. Update the callback file**: answer the bootstrap first, then check the API key with `isDaemonRequestAuthorized()` instead of `jeedom::apiAccess(init('apikey'), ...)`:
+**2. Update the callback file**: answer the bootstrap first, then replace the usual API key check by `denyUnauthorizedDaemonRequest()`:
 
 ```PHP
 require_once __DIR__ . '/../../../../core/php/core.inc.php';
 
 pluginTemplate::handleDaemonBootstrapRequest(); // answers the bootstrap request and stops, otherwise does nothing
 
-if (!pluginTemplate::isDaemonRequestAuthorized()) { // X-API-Key header (jeedomdaemon v3) or ?apikey= (older daemons)
-    echo __("Vous n'etes pas autorisé à effectuer cette action", __FILE__);
-    die();
-}
+pluginTemplate::denyUnauthorizedDaemonRequest(); // X-API-Key header (jeedomdaemon v3) or ?apikey= (older daemons); HTTP 401 and stops if invalid
 
 if (init('test') != '') { // start-up test of the daemon
     echo 'OK';
@@ -126,7 +128,7 @@ $result = json_decode(file_get_contents('php://input'), true);
 // ... handle the data sent by the daemon
 ```
 
-This step is needed with `jeedomdaemon` v3 even if you do not use `launchDaemon()`: a v3 daemon sends the API key in the `X-API-Key` header, which `init('apikey')` does not read, so the old check would reject it and the daemon would not start.
+This step is needed with `jeedomdaemon` v3 even if you do not use `launchDaemon()`: a v3 daemon sends the API key in the `X-API-Key` header, which `init('apikey')` does not read, so the old check would reject every request, and since it answers HTTP 200 the daemon would not even notice.
 
 ## Daemon side
 
@@ -167,7 +169,7 @@ class MyDaemon(BaseDaemon):
 MyDaemon().run()
 ```
 
-Its requests to the callback carry the API key in the `X-API-Key` header, checked by `isDaemonRequestAuthorized()`; see [`launchDaemon()`](#launchdaemon) for `--apikeytransport url`, not recommended.
+Its requests to the callback carry the API key in the `X-API-Key` header, checked by `denyUnauthorizedDaemonRequest()`; see [`launchDaemon()`](#launchdaemon) for `--apikeytransport url`, not recommended.
 
 If Jeedom refuses the token or cannot be reached, the daemon does not start. See the [Secrets](https://github.com/Mips2648/jeedom-daemon-py#secrets) section of the library for details.
 

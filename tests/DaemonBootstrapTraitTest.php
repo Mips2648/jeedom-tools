@@ -109,5 +109,30 @@ namespace Mips\Tests {
             $_GET['apikey'] = 'good-key';
             $this->assertFalse(myplugin::isDaemonRequestAuthorized());
         }
+
+        /** denyUnauthorizedDaemonRequest() may exit: run it in a separate process. */
+        private function runDeny(string $headerKey, string $urlKey): string {
+            $cmd = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/fixtures/deny_unauthorized_daemon_request.php')
+                . ' ' . escapeshellarg($headerKey) . ' ' . escapeshellarg($urlKey);
+            exec($cmd, $output, $code);
+            $this->assertSame(0, $code, implode("\n", $output));
+            return implode("\n", $output);
+        }
+
+        public function testDenyLetsAuthorizedHeaderRequestThrough() {
+            $this->assertSame('CONTINUED|false|', $this->runDeny('good-key', ''));
+        }
+
+        public function testDenyLetsAuthorizedUrlRequestThrough() {
+            $this->assertSame('CONTINUED|false|', $this->runDeny('', 'good-key'));
+        }
+
+        public function testDenyStopsWithoutKey() {
+            $this->assertSame('Unauthorized|401|warning:Daemon request refused: missing or invalid API key', $this->runDeny('', ''));
+        }
+
+        public function testDenyStopsWithWrongKey() {
+            $this->assertSame('Unauthorized|401|warning:Daemon request refused: missing or invalid API key', $this->runDeny('wrong-key', ''));
+        }
     }
 }

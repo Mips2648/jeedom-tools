@@ -55,7 +55,7 @@ All traits live in the `Mips\Helpers` namespace. They are independent of each ot
 
 On the daemon side, the Python library [`jeedomdaemon`](https://github.com/Mips2648/jeedom-daemon-py) **version 3** implements both transports and the bootstrap exchange; each trait's documentation shows how to use it.
 
-> **`jeedomdaemon` v3 sends the API key in the `X-API-Key` HTTP header** of its requests to the plugin callback, no longer in the url (`?apikey=...`). `init('apikey')` does not read headers: check the key with `isDaemonRequestAuthorized()`, provided by both daemon traits, which reads the header and falls back to the url for older daemons. See [`DaemonBootstrapTrait`](docs/DaemonBootstrapTrait.md#isdaemonrequestauthorized-and-getdaemonrequestapikey).
+> **`jeedomdaemon` v3 sends the API key in the `X-API-Key` HTTP header** of its requests to the plugin callback, no longer in the url (`?apikey=...`). `init('apikey')` does not read headers, and the usual check of Jeedom callbacks answers HTTP 200 when it refuses a request, so the daemon does not notice and its data is silently dropped. Replace that check by `denyUnauthorizedDaemonRequest()`, provided by both daemon traits: it reads the header, falls back to the url for older daemons, and answers HTTP 401 to an invalid request. See [`DaemonBootstrapTrait`](docs/DaemonBootstrapTrait.md#denyunauthorizeddaemonrequest-isdaemonrequestauthorized-and-getdaemonrequestapikey).
 
 Plugins without a daemon do not need any of them.
 
@@ -118,7 +118,7 @@ class pluginTemplate extends eqLogic {
 2. For each trait you use, add the matching `use Mips\Helpers\...;` import at the top of the file and replace `use MipsEqLogicTrait;` by `use EqLogicTrait;` inside the class.
 3. If your plugin has a daemon, add `TcpSocketDaemonTrait` to keep the v2 behaviour; its `getSocketPort()` is now abstract, so make sure your implementation declares the `: int` return type (`protected static function getSocketPort(): int`). To stop passing secrets on the command line, start the daemon with `launchDaemon()` (available with `TcpSocketDaemonTrait` too), or move to `UnixSocketDaemonTrait`; see [`DaemonBootstrapTrait`](docs/DaemonBootstrapTrait.md) for the changes needed in the daemon and in the callback file.
    - `sendToDaemon()` no longer throws a `RuntimeException` when the daemon is not running: it now returns `false` (and `true` on success). If you relied on the exception, test the returned value instead; see [`TcpSocketDaemonTrait`](docs/TcpSocketDaemonTrait.md).
-   - In the callback file, replace `jeedom::apiAccess(init('apikey'), '<plugin>')` by `<plugin>::isDaemonRequestAuthorized()`: it is **required** with a `jeedomdaemon` v3 daemon, which sends the API key in the `X-API-Key` header, and keeps working with older daemons.
+   - In the callback file, replace the whole `if (!jeedom::apiAccess(init('apikey'), '<plugin>')) { echo ...; die(); }` block by `<plugin>::denyUnauthorizedDaemonRequest();`, right after `<plugin>::handleDaemonBootstrapRequest();`. It is **required** with a `jeedomdaemon` v3 daemon, which sends the API key in the `X-API-Key` header, and keeps working with older daemons.
 4. If your plugin checks Python requirements, add `PythonRequirementsTrait`.
 
 Plugins that have no daemon and do not manage Python requirements only need steps 1 and 2.

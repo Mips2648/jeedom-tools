@@ -13,7 +13,7 @@ use log;
  *  - launchDaemon() starts the daemon with non-sensitive arguments and a one-time token.
  *  - The daemon exchanges the token for its configuration (apikey, user, password...)
  *    with the plugin callback, which answers through handleDaemonBootstrapRequest().
- *  - The other requests of the daemon to the callback are checked with isDaemonRequestAuthorized(),
+ *  - The other requests of the daemon to the callback are checked with denyUnauthorizedDaemonRequest(),
  *    which reads the API key from the X-API-Key header (jeedomdaemon v3) or from the url (older daemons).
  *
  * The using trait only has to provide the transport specific arguments
@@ -92,6 +92,24 @@ trait DaemonBootstrapTrait {
     public static function isDaemonRequestAuthorized(): bool {
         $apikey = self::getDaemonRequestApiKey();
         return $apikey !== '' && jeedom::apiAccess($apikey, __CLASS__);
+    }
+
+    /**
+     * To call at the top of the plugin callback, right after handleDaemonBootstrapRequest().
+     * Does nothing if the daemon request carries the right API key (see isDaemonRequestAuthorized());
+     * otherwise logs it, answers HTTP 401 and stops the script.
+     *
+     * The 401 matters: the daemon only looks at the HTTP status, so a refusal answered with
+     * HTTP 200 would let it start and silently lose the data it sends.
+     */
+    public static function denyUnauthorizedDaemonRequest(): void {
+        if (self::isDaemonRequestAuthorized()) {
+            return;
+        }
+        log::add(__CLASS__, 'warning', 'Daemon request refused: missing or invalid API key');
+        http_response_code(401);
+        echo 'Unauthorized';
+        exit;
     }
 
     /**
