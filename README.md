@@ -1,320 +1,124 @@
 # jeedom-tools
 
-Tools and helper class for Jeedom plugin development
+Tools and helper traits for Jeedom plugin development.
 
 [![Tests PHP (7.4 & 8.2)](https://github.com/Mips2648/jeedom-tools/actions/workflows/ci.yml/badge.svg)](https://github.com/Mips2648/jeedom-tools/actions/workflows/ci.yml)
 [![Sponsor Mips2648](https://img.shields.io/badge/Sponsor-Mips2648-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/Mips2648)
 
-## How to use it
+## Installation
 
-The most simple and cleanest way is to use composer:
-`composer require mips/jeedom-tools`
+The simplest and cleanest way is to use Composer (PHP 7.4 or later):
 
-And then to add the autoloader in your eqLogic file, example:
+```bash
+composer require mips/jeedom-tools
+```
+
+Then load the autoloader in your plugin class file, import the traits you need and `use` them in the class. Example:
 
 ```PHP
 require_once __DIR__ . '/../../vendor/autoload.php';
 
+use Mips\JeedomTools\EqLogicTrait;
+
+class pluginTemplate extends eqLogic {
+    use EqLogicTrait;
+}
+```
+
+Using Composer makes it easy to upgrade the library (`composer u`).
+
+Alternatively you can copy the sources into your plugin, add the `require` statements yourself and make sure to import and use the traits.
+
+## Available traits
+
+All traits live in the `Mips\JeedomTools` namespace. They are independent of each other: add only the ones your plugin needs.
+
+| Trait | Use it for | Documentation |
+| --- | --- | --- |
+| `EqLogicTrait` | Creating commands from a JSON file, reading command values, logging shortcuts, community support text | [docs/EqLogicTrait.md](docs/EqLogicTrait.md) |
+| `PythonRequirementsTrait` | Checking that the Python packages of `requirements.txt` are installed, in the right version | [docs/PythonRequirementsTrait.md](docs/PythonRequirementsTrait.md) |
+| `UnixSocketDaemonTrait` | Daemons reached through a **Unix socket** | [docs/UnixSocketDaemonTrait.md](docs/UnixSocketDaemonTrait.md) |
+| `TcpSocketDaemonTrait` | Daemons reached through a **TCP port** on `127.0.0.1` | [docs/TcpSocketDaemonTrait.md](docs/TcpSocketDaemonTrait.md) |
+| `DaemonBootstrapTrait` | Starting a daemon with a one-time token so that **no secret appears on its command line**; included by both daemon traits | [docs/DaemonBootstrapTrait.md](docs/DaemonBootstrapTrait.md) |
+
+### Choosing a daemon trait
+
+`UnixSocketDaemonTrait` and `TcpSocketDaemonTrait` are two alternatives for the same job; **use only one of them in a given class**, as both provide `sendToDaemon()`. Both include [`DaemonBootstrapTrait`](docs/DaemonBootstrapTrait.md), so the secret-free start-up is available with either of them.
+
+| | `TcpSocketDaemonTrait` | `UnixSocketDaemonTrait` |
+| --- | --- | --- |
+| Transport | TCP, `127.0.0.1:<port>` | Unix socket in the plugin tmp folder |
+| Who can reach the daemon | Any local user (the API key is the only barrier) | Users allowed by the socket file permissions, plus the API key |
+| Port to manage | Yes (`getSocketPort()`) | No |
+| Secrets at start-up | Your choice: command-line arguments as before, or the one-time token with `launchDaemon()` | One-time token with `launchDaemon()` |
+| Requires a matching daemon | Only if you use `launchDaemon()` (`jeedomdaemon` v3) | Yes: Unix socket and bootstrap exchange (`jeedomdaemon` v3) |
+
+On the daemon side, the Python library [`jeedomdaemon`](https://github.com/Mips2648/jeedom-daemon-py) **version 3** implements both transports and the bootstrap exchange; each trait's documentation shows how to use it.
+
+> **`jeedomdaemon` v3 sends the API key in the `X-API-Key` HTTP header** of its requests to the plugin callback, no longer in the url (`?apikey=...`). `init('apikey')` does not read headers, and the usual check of Jeedom callbacks answers HTTP 200 when it refuses a request, so the daemon does not notice and its data is silently dropped. Replace that check by `denyUnauthorizedDaemonRequest()`, provided by both daemon traits: it reads the header, falls back to the url for older daemons, and answers HTTP 401 to an invalid request. See [`DaemonBootstrapTrait`](docs/DaemonBootstrapTrait.md#denyunauthorizeddaemonrequest-isdaemonrequestauthorized-and-getdaemonrequestapikey).
+
+Plugins without a daemon do not need any of them.
+
+## Migration from v2 to v3
+
+Version 3 extracts optional functionality from `MipsEqLogicTrait` into dedicated, namespaced traits.
+
+| v2 | v3 |
+| --- | --- |
+| `MipsEqLogicTrait` (commands, logging, community helper) | `Mips\JeedomTools\EqLogicTrait` |
+| daemon methods inside `MipsEqLogicTrait` | `Mips\JeedomTools\TcpSocketDaemonTrait` (same behaviour, except that `sendToDaemon()` now returns a `bool`) or the new `Mips\JeedomTools\UnixSocketDaemonTrait` |
+| Python requirement helpers inside `MipsEqLogicTrait` | `Mips\JeedomTools\PythonRequirementsTrait` |
+
+### Before: v2
+
+```PHP
 class pluginTemplate extends eqLogic {
     use MipsEqLogicTrait;
-```
-
-Using composer will make easier to upgrade the library if needed (`composer u`)
-
-Alternatively you can add the source as you wish to your plugin, add the `require` statement and make sure to use the trait.
-
-## Running eqLogic function asynchronously
-
-To run a function asynchronously we will use the cron system of Jeedom.
-
-First you need to create a method with this signature that will do the work you want:
-
-```PHP
-public static function myMethodAsync($_options) {
-
 }
 ```
 
-`$_options` is a array of value that you will use to pass arguments to your method, exactly like cron tasks.
-
-To execute your method you need to call the `executeAsync` method:
+### After: v3
 
 ```PHP
-utils::executeAsync(__CLASS__, 'myMethodAsync', array(
-    'param1' => 'value1',
-    'param2' => 'value2'
-));
-```
+require_once __DIR__ . '/../../vendor/autoload.php';
 
-The static function `executeAsync` will simply create a new oneTime cron and run it.
-There is a third argument `$_date`, which is by default equal to `now`, to which you can pass any English textual datetime description that `strtotime()` can interpret.
+use Mips\JeedomTools\EqLogicTrait;
+use Mips\JeedomTools\PythonRequirementsTrait;
+use Mips\JeedomTools\TcpSocketDaemonTrait;
 
-> Warning
-> The method `self::executeAsync` from this trait is deprecated, please use `utils::executeAsync(__CLASS__, ...)` from Jeedom core instead; all arguments are exactly the same except that you must provide your class name as first argument. Method from the core is behaving exactly the same way (it's a copy/paste)
+class pluginTemplate extends eqLogic {
+    use EqLogicTrait;
+    use TcpSocketDaemonTrait;
+    use PythonRequirementsTrait;
 
-## Creating eqLogic commands
+    protected static function getSocketPort(): int {
+        return 12345;
+    }
 
-The concept is to define commands to use in a json file, with a defined structure then call the method that will create all corresponding commands.
-I suggest to put this config file in the following folder of your plugin: `/core/config/` and the code snippet below will assume that.
-
-I know it is possible import a json file directly to create commands config put the following give more flexibility and control like ability to assign values only at creation (template & display section), link action & info commands...
-
-The code that actually creates the command has been widely inspired from the one that we can found in some official plugins: I've added some features, made it more generic and put in place a way to share it between all my plugins (this repo) (and maybe yours ;-))
-
-A generic example of json file, below you will see more details information:
-
-```json
-{
-    "node": [
-        {
-            "logicalId": "refresh",
-            "name": "Rafraichir",
-            "type": "action",
-            "subtype": "other",
-            "isVisible": 1
-        },
-        {
-            "logicalId": "cpu",
-            "name": "CPU",
-            "type": "info",
-            "subtype": "numeric",
-            "unite": "%",
-            "isVisible": 1,
-            "isHistorized": 1,
-            "configuration": {
-                "minValue" : 0,
-                "maxValue" : 100
-            }
-        },
-        {
-            "logicalId": "maxcpu",
-            "name": "Nombre de CPU",
-            "type": "info",
-            "subtype": "numeric",
-            "isVisible": 0,
-            "isHistorized": 0,
-            "template": {
-                "dashboard" : "line",
-                "mobile" : "line"
-            }
-        },
-        {
-            "logicalId": "start",
-            "name": "Démarrer",
-            "type": "action",
-            "subtype": "other",
-            "isVisible": 1,
-            "display": {
-                "icon": "<i class=\"fas fa-play\"><\/i>"
-            }
-        },
-        {
-            "logicalId": "pause",
-            "name": "Pause",
-            "type": "action",
-            "subtype": "other",
-            "isVisible": 1,
-            "display": {
-                "icon": "<i class=\"fas fa-pause\"><\/i>"
-            }
+    public static function dependancy_info(): array {
+        $return = array();
+        $return['log'] = log::getPathToLog(__CLASS__ . '_update');
+        $return['progress_file'] = jeedom::getTmpFolder(__CLASS__) . '/dependance';
+        $return['state'] = 'ok';
+        if (file_exists(jeedom::getTmpFolder(__CLASS__) . '/dependance')) {
+            $return['state'] = 'in_progress';
+        } elseif (!file_exists(self::PYTHON_PATH)) {
+            $return['state'] = 'nok';
+        } elseif (!self::pythonRequirementsInstalled(self::PYTHON_PATH, __DIR__ . '/../../resources/requirements.txt')) {
+            $return['state'] = 'nok';
         }
-  ],
-  "lamp": [
-        {
-            "logicalId": "nightLightOn",
-            "name": "Veilleuse On",
-            "type": "action",
-            "subtype": "other",
-            "generic_type": "LIGHT_ON",
-            "value": "nightLightState",
-            "template": {
-                "dashboard" : "light",
-                "mobile" : "light"
-            }
-        },
-        {
-            "logicalId": "nightLightOff",
-            "name": "Veilleuse Off",
-            "type": "action",
-            "subtype": "other",
-            "generic_type": "LIGHT_OFF",
-            "value": "nightLightState",
-            "template": {
-                "dashboard" : "light",
-                "mobile" : "light"
-            }
-        },
-        {
-            "logicalId": "nightLightState",
-            "name": "Veilleuse",
-            "type": "info",
-            "subtype": "binary",
-            "generic_type": "LIGHT_STATE",
-            "isVisible": 0,
-            "isHistorized": 1,
-            "initialValue": 0
-        }
-  ]
+        return $return;
+    }
 }
 ```
 
-As you see you can have different set of commands in your file, `node`and `lamp` in the example, and they can be created with following line of code:
+### Migration checklist
 
-```PHP
-$eqLogic->createCommandsFromConfigFile(__DIR__ . '/../config/commands.json', 'lamp');
-```
+1. Update the package and regenerate the autoloader: `composer update mips/jeedom-tools`.
+2. For each trait you use, add the matching `use Mips\JeedomTools\...;` import at the top of the file and replace `use MipsEqLogicTrait;` by `use EqLogicTrait;` inside the class.
+3. If your plugin has a daemon, add `TcpSocketDaemonTrait` to keep the v2 behaviour; its `getSocketPort()` is now abstract, so make sure your implementation declares the `: int` return type (`protected static function getSocketPort(): int`). To stop passing secrets on the command line, start the daemon with `launchDaemon()` (available with `TcpSocketDaemonTrait` too), or move to `UnixSocketDaemonTrait`; see [`DaemonBootstrapTrait`](docs/DaemonBootstrapTrait.md) for the changes needed in the daemon and in the callback file.
+   - `sendToDaemon()` no longer throws a `RuntimeException` when the daemon is not running: it now returns `false` (and `true` on success). If you relied on the exception, test the returned value instead; see [`TcpSocketDaemonTrait`](docs/TcpSocketDaemonTrait.md).
+   - In the callback file, replace the whole `if (!jeedom::apiAccess(init('apikey'), '<plugin>')) { echo ...; die(); }` block by `<plugin>::denyUnauthorizedDaemonRequest();`, right after `<plugin>::handleDaemonBootstrapRequest();`. It is **required** with a `jeedomdaemon` v3 daemon, which sends the API key in the `X-API-Key` header, and keeps working with older daemons.
+4. If your plugin checks Python requirements, add `PythonRequirementsTrait`.
 
-Below you will find several concrete case. I create commands of my most complexe plugins using this method, it means that I've encountered a lot of use cases already and the current version should cover all your needs so if you don't achieve something or if something is unclear, you probably know how to find me ;-)
-
-### A state information and 2 actions on & off
-
-You can see in the example below how to assign generic type, default template, command type & subtype.
-
-Please note that the template section is applied on the command only during creation, if the command already exists the function will not replace it to not override a change done by a user of the plugin.
-
-- `value` is used on an action command to link the corresponding info command; the order is not important, the function will take care to link both after having created both.
-- `initialValue` is used to assign an initial value to an info command, it might not be needed in this particular example but they are others cases when this is very handy ;-)
-
-```json
-        {
-            "logicalId": "nightLightOn",
-            "name": "Veilleuse On",
-            "type": "action",
-            "subtype": "other",
-            "generic_type": "LIGHT_ON",
-            "value": "nightLightState",
-            "template": {
-                "dashboard" : "light",
-                "mobile" : "light"
-            }
-        },
-        {
-            "logicalId": "nightLightOff",
-            "name": "Veilleuse Off",
-            "type": "action",
-            "subtype": "other",
-            "generic_type": "LIGHT_OFF",
-            "value": "nightLightState",
-            "template": {
-                "dashboard" : "light",
-                "mobile" : "light"
-            }
-        },
-        {
-            "logicalId": "nightLightState",
-            "name": "Veilleuse",
-            "type": "info",
-            "subtype": "binary",
-            "generic_type": "LIGHT_STATE",
-            "isVisible": 0,
-            "isHistorized": 1,
-            "initialValue": 0
-        }
-```
-
-### A slider action command
-
-The example is self-explanatory
-
-```json
-        {
-            "logicalId": "nightLightBrightness",
-            "name": "Etat luminosité",
-            "type": "info",
-            "subtype": "numeric",
-            "generic_type": "LIGHT_BRIGHTNESS",
-            "isVisible": 0,
-            "isHistorized": 0,
-            "initialValue": 0
-        },
-        {
-            "logicalId": "setNightLightBrightness",
-            "name": "Luminosité veilleuse",
-            "type": "action",
-            "subtype": "slider",
-            "configuration": {
-                "value" : "#slider#",
-                "minValue" : 0,
-                "maxValue" : 255
-            },
-            "generic_type": "LIGHT_SLIDER",
-            "isVisible": 1,
-            "value": "nightLightBrightness"
-        }
-```
-
-### A select action command (list)
-
-```json
-        {
-            "logicalId": "nightLightMode",
-            "name": "Etat mode veilleuse",
-            "type": "info",
-            "subtype": "string",
-            "isVisible": 0,
-            "isHistorized": 0
-        },
-        {
-            "logicalId": "setNightLightMode",
-            "name": "Mode veilleuse",
-            "type": "action",
-            "subtype": "select",
-            "configuration": {
-                "listValue": "rgb|Couleur;temperature|Blanc;rainbow|Jeu de lumière"
-            },
-            "isVisible": 1,
-            "value": "nightLightMode"
-        }
-```
-
-### A color action command
-
-```json
-{
-            "logicalId": "nightLightColor",
-            "name": "Etat couleur veilleuse",
-            "type": "info",
-            "subtype": "string",
-            "generic_type": "LIGHT_COLOR",
-            "isVisible": 0,
-            "isHistorized": 0
-        },
-        {
-            "logicalId": "setNightLightColor",
-            "name": "Couleur veilleuse",
-            "type": "action",
-            "subtype": "color",
-            "generic_type": "LIGHT_SET_COLOR",
-            "isVisible": 1,
-            "value": "nightLightColor"
-        }
-```
-
-### A message action command
-
-The property in the display section are the one available within Jeedom:
-
-- `title_placeholder`: the custom label of title zone (use in scenario e.g.)
-- `message_placeholder`: the custom label of message zone (use in scenario e.g.)
-- `title_disable` : 0 if title should be disabled (use in scenario e.g.)
-- `message_disable` : 0 if message should be disabled (use in scenario e.g.)
-- `message_cmd_type`: "info" or "action", if the zone must be a jeedom command, putting this will automatically create the command selector in scenario
-- `message_cmd_subtype`: "numeric" (e.g.)
-- `icon`: for example: `<i class=\"fas fa-clock\"><\/i>` to assign a icon to the command (could be used on any type of command, not only message.
-
-```json
-        {
-            "logicalId": "sendSnapshot",
-            "name": "Envoyer une capture",
-            "type": "action",
-            "subtype": "message",
-            "generic_type": "",
-            "isVisible": 0,
-            "display": {
-                "title_placeholder": "Texte (optionnel)",
-                "message_placeholder": "Commande d'envoi de la capture",
-                "message_cmd_type": "action",
-                "message_cmd_subtype": "message"
-            }
-        }
-```
+Plugins that have no daemon and do not manage Python requirements only need steps 1 and 2.

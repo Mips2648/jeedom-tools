@@ -7,9 +7,13 @@
             "name": "Mips"
         }
     ],
+    "require": {
+        "php": ">=7.4",
+        "ext-json": "*"
+    },
     "autoload": {
-        "psr-0": {
-            "MipsEqLogicTrait": "src/"
+        "psr-4": {
+            "Mips\\JeedomTools\\": "src/"
         }
     },
     "config": {
