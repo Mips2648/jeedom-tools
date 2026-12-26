@@ -1,6 +1,6 @@
 <?php
 
-namespace Mips\Helpers;
+namespace Mips\JeedomTools;
 
 use InvalidArgumentException;
 use jeedom;

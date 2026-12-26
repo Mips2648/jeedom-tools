@@ -16,7 +16,7 @@ namespace {
 
 namespace Mips\Tests {
 
-    use Mips\Helpers\DaemonBootstrapTrait;
+    use Mips\JeedomTools\DaemonBootstrapTrait;
     use PHPUnit\Framework\TestCase;
 
     class myplugin {

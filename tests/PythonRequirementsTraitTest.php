@@ -2,13 +2,11 @@
 
 use PHPUnit\Framework\TestCase;
 
-require_once __DIR__ . '/../src/Helpers/PythonRequirementsTrait.php';
-
 class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_approx() {
         $trait = new class {
-            use Mips\Helpers\PythonRequirementsTrait {
+            use Mips\JeedomTools\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
@@ -27,7 +25,7 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_greaterthan() {
         $trait = new class {
-            use Mips\Helpers\PythonRequirementsTrait {
+            use Mips\JeedomTools\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
@@ -46,7 +44,7 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_greater_or_equal() {
         $trait = new class {
-            use Mips\Helpers\PythonRequirementsTrait {
+            use Mips\JeedomTools\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
@@ -65,7 +63,7 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_extra() {
         $trait = new class {
-            use Mips\Helpers\PythonRequirementsTrait {
+            use Mips\JeedomTools\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
@@ -84,7 +82,7 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_extra_space() {
         $trait = new class {
-            use Mips\Helpers\PythonRequirementsTrait {
+            use Mips\JeedomTools\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
@@ -103,7 +101,7 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_extra_set() {
         $trait = new class {
-            use Mips\Helpers\PythonRequirementsTrait {
+            use Mips\JeedomTools\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
@@ -122,7 +120,7 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_environment_markers() {
         $trait = new class {
-            use Mips\Helpers\PythonRequirementsTrait {
+            use Mips\JeedomTools\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
@@ -141,7 +139,7 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_equal() {
         $trait = new class {
-            use Mips\Helpers\PythonRequirementsTrait {
+            use Mips\JeedomTools\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
@@ -160,7 +158,7 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_package_with_hyphen() {
         $trait = new class {
-            use Mips\Helpers\PythonRequirementsTrait {
+            use Mips\JeedomTools\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
@@ -179,7 +177,7 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_only_name() {
         $trait = new class {
-            use Mips\Helpers\PythonRequirementsTrait {
+            use Mips\JeedomTools\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
@@ -194,7 +192,7 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_lowerthan() {
         $trait = new class {
-            use Mips\Helpers\PythonRequirementsTrait {
+            use Mips\JeedomTools\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
@@ -206,7 +204,7 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_wrongSyntax() {
         $trait = new class {
-            use Mips\Helpers\PythonRequirementsTrait {
+            use Mips\JeedomTools\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
@@ -218,7 +216,7 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetRequiredPackageDetail_invalidPackage() {
         $trait = new class {
-            use Mips\Helpers\PythonRequirementsTrait {
+            use Mips\JeedomTools\PythonRequirementsTrait {
                 getRequiredPackageDetail as public;
             }
         };
@@ -230,7 +228,7 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetInstalledPackageDetail_present() {
         $trait = new class {
-            use Mips\Helpers\PythonRequirementsTrait {
+            use Mips\JeedomTools\PythonRequirementsTrait {
                 getInstalledPackageDetail as public;
             }
         };
@@ -243,7 +241,7 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetInstalledPackageDetail_present_mix_case() {
         $trait = new class {
-            use Mips\Helpers\PythonRequirementsTrait {
+            use Mips\JeedomTools\PythonRequirementsTrait {
                 getInstalledPackageDetail as public;
             }
         };
@@ -257,7 +255,7 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetInstalledPackageDetail_absent() {
         $trait = new class {
-            use Mips\Helpers\PythonRequirementsTrait {
+            use Mips\JeedomTools\PythonRequirementsTrait {
                 getInstalledPackageDetail as public;
             }
         };
@@ -269,7 +267,7 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetInstalledPackageDetail_absent_hyphen() {
         $trait = new class {
-            use Mips\Helpers\PythonRequirementsTrait {
+            use Mips\JeedomTools\PythonRequirementsTrait {
                 getInstalledPackageDetail as public;
             }
         };
@@ -281,7 +279,7 @@ class MipsPythonRequirementsTraitTest extends TestCase {
 
     public function testgetInstalledPackageDetail_absent_hyphen2() {
         $trait = new class {
-            use Mips\Helpers\PythonRequirementsTrait {
+            use Mips\JeedomTools\PythonRequirementsTrait {
                 getInstalledPackageDetail as public;
             }
         };

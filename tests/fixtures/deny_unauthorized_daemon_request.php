@@ -23,7 +23,7 @@ class log {
 }
 
 class myplugin {
-    use Mips\Helpers\DaemonBootstrapTrait;
+    use Mips\JeedomTools\DaemonBootstrapTrait;
 
     protected static function getDaemonTransportArgs(): array {
         return [];

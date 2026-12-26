@@ -1,6 +1,6 @@
 # `DaemonBootstrapTrait`
 
-`Mips\Helpers\DaemonBootstrapTrait` starts a plugin daemon **without any secret on its command line**.
+`Mips\JeedomTools\DaemonBootstrapTrait` starts a plugin daemon **without any secret on its command line**.
 
 It is the part shared by [`TcpSocketDaemonTrait`](TcpSocketDaemonTrait.md) and [`UnixSocketDaemonTrait`](UnixSocketDaemonTrait.md), which both include it: you do not have to `use` it yourself, and everything below is available as soon as your class uses one of them.
 

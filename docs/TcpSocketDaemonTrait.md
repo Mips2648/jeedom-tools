@@ -1,6 +1,6 @@
 # `TcpSocketDaemonTrait`
 
-`Mips\Helpers\TcpSocketDaemonTrait` lets a plugin send messages to its daemon over a TCP socket on `127.0.0.1`, and optionally start it without secrets on its command line.
+`Mips\JeedomTools\TcpSocketDaemonTrait` lets a plugin send messages to its daemon over a TCP socket on `127.0.0.1`, and optionally start it without secrets on its command line.
 
 It is the simple option: the daemon listens on a local port and the plugin writes a JSON payload to it. If you would rather not expose a TCP port, see [`UnixSocketDaemonTrait`](UnixSocketDaemonTrait.md).
 
@@ -44,7 +44,7 @@ On the daemon side, [`jeedomdaemon`](https://github.com/Mips2648/jeedom-daemon-p
 ```PHP
 require_once __DIR__ . '/../../vendor/autoload.php';
 
-use Mips\Helpers\TcpSocketDaemonTrait;
+use Mips\JeedomTools\TcpSocketDaemonTrait;
 
 class pluginTemplate extends eqLogic {
     use TcpSocketDaemonTrait;

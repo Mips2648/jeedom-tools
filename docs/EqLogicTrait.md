@@ -1,11 +1,11 @@
 # `EqLogicTrait`
 
-`Mips\Helpers\EqLogicTrait` gathers general helpers for the `eqLogic` class of a plugin.
+`Mips\JeedomTools\EqLogicTrait` gathers general helpers for the `eqLogic` class of a plugin.
 
 ```PHP
 require_once __DIR__ . '/../../vendor/autoload.php';
 
-use Mips\Helpers\EqLogicTrait;
+use Mips\JeedomTools\EqLogicTrait;
 
 class pluginTemplate extends eqLogic {
     use EqLogicTrait;

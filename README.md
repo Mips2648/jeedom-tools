@@ -18,7 +18,7 @@ Then load the autoloader in your plugin class file, import the traits you need a
 ```PHP
 require_once __DIR__ . '/../../vendor/autoload.php';
 
-use Mips\Helpers\EqLogicTrait;
+use Mips\JeedomTools\EqLogicTrait;
 
 class pluginTemplate extends eqLogic {
     use EqLogicTrait;
@@ -31,7 +31,7 @@ Alternatively you can copy the sources into your plugin, add the `require` state
 
 ## Available traits
 
-All traits live in the `Mips\Helpers` namespace. They are independent of each other: add only the ones your plugin needs.
+All traits live in the `Mips\JeedomTools` namespace. They are independent of each other: add only the ones your plugin needs.
 
 | Trait | Use it for | Documentation |
 | --- | --- | --- |
@@ -65,9 +65,9 @@ Version 3 extracts optional functionality from `MipsEqLogicTrait` into dedicated
 
 | v2 | v3 |
 | --- | --- |
-| `MipsEqLogicTrait` (commands, logging, community helper) | `Mips\Helpers\EqLogicTrait` |
-| daemon methods inside `MipsEqLogicTrait` | `Mips\Helpers\TcpSocketDaemonTrait` (same behaviour, except that `sendToDaemon()` now returns a `bool`) or the new `Mips\Helpers\UnixSocketDaemonTrait` |
-| Python requirement helpers inside `MipsEqLogicTrait` | `Mips\Helpers\PythonRequirementsTrait` |
+| `MipsEqLogicTrait` (commands, logging, community helper) | `Mips\JeedomTools\EqLogicTrait` |
+| daemon methods inside `MipsEqLogicTrait` | `Mips\JeedomTools\TcpSocketDaemonTrait` (same behaviour, except that `sendToDaemon()` now returns a `bool`) or the new `Mips\JeedomTools\UnixSocketDaemonTrait` |
+| Python requirement helpers inside `MipsEqLogicTrait` | `Mips\JeedomTools\PythonRequirementsTrait` |
 
 ### Before: v2
 
@@ -82,9 +82,9 @@ class pluginTemplate extends eqLogic {
 ```PHP
 require_once __DIR__ . '/../../vendor/autoload.php';
 
-use Mips\Helpers\EqLogicTrait;
-use Mips\Helpers\PythonRequirementsTrait;
-use Mips\Helpers\TcpSocketDaemonTrait;
+use Mips\JeedomTools\EqLogicTrait;
+use Mips\JeedomTools\PythonRequirementsTrait;
+use Mips\JeedomTools\TcpSocketDaemonTrait;
 
 class pluginTemplate extends eqLogic {
     use EqLogicTrait;
@@ -115,7 +115,7 @@ class pluginTemplate extends eqLogic {
 ### Migration checklist
 
 1. Update the package and regenerate the autoloader: `composer update mips/jeedom-tools`.
-2. For each trait you use, add the matching `use Mips\Helpers\...;` import at the top of the file and replace `use MipsEqLogicTrait;` by `use EqLogicTrait;` inside the class.
+2. For each trait you use, add the matching `use Mips\JeedomTools\...;` import at the top of the file and replace `use MipsEqLogicTrait;` by `use EqLogicTrait;` inside the class.
 3. If your plugin has a daemon, add `TcpSocketDaemonTrait` to keep the v2 behaviour; its `getSocketPort()` is now abstract, so make sure your implementation declares the `: int` return type (`protected static function getSocketPort(): int`). To stop passing secrets on the command line, start the daemon with `launchDaemon()` (available with `TcpSocketDaemonTrait` too), or move to `UnixSocketDaemonTrait`; see [`DaemonBootstrapTrait`](docs/DaemonBootstrapTrait.md) for the changes needed in the daemon and in the callback file.
    - `sendToDaemon()` no longer throws a `RuntimeException` when the daemon is not running: it now returns `false` (and `true` on success). If you relied on the exception, test the returned value instead; see [`TcpSocketDaemonTrait`](docs/TcpSocketDaemonTrait.md).
    - In the callback file, replace the whole `if (!jeedom::apiAccess(init('apikey'), '<plugin>')) { echo ...; die(); }` block by `<plugin>::denyUnauthorizedDaemonRequest();`, right after `<plugin>::handleDaemonBootstrapRequest();`. It is **required** with a `jeedomdaemon` v3 daemon, which sends the API key in the `X-API-Key` header, and keeps working with older daemons.

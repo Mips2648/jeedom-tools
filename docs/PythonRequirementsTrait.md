@@ -1,6 +1,6 @@
 # `PythonRequirementsTrait`
 
-`Mips\Helpers\PythonRequirementsTrait` checks that the Python packages listed in a plugin's `requirements.txt` are installed in the expected versions. It is meant to be used in `dependancy_info()`.
+`Mips\JeedomTools\PythonRequirementsTrait` checks that the Python packages listed in a plugin's `requirements.txt` are installed in the expected versions. It is meant to be used in `dependancy_info()`.
 
 ## Methods
 
@@ -53,7 +53,7 @@ Plugin class:
 ```PHP
 require_once __DIR__ . '/../../vendor/autoload.php';
 
-use Mips\Helpers\PythonRequirementsTrait;
+use Mips\JeedomTools\PythonRequirementsTrait;
 
 class pluginTemplate extends eqLogic {
     use PythonRequirementsTrait;

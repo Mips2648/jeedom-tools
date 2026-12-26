@@ -2,14 +2,12 @@
 
 use PHPUnit\Framework\TestCase;
 
-
-
 class EqLogicTraitTest extends TestCase {
 
     // tests on GetCommandsFileContent
     public function testGetCommandsFileContent() {
         $trait = new class {
-            use Mips\Helpers\EqLogicTrait {
+            use Mips\JeedomTools\EqLogicTrait {
                 getCommandsFileContent as public; // make the method public
             }
         };

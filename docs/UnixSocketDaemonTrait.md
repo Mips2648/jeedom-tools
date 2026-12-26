@@ -1,6 +1,6 @@
 # `UnixSocketDaemonTrait`
 
-`Mips\Helpers\UnixSocketDaemonTrait` lets a plugin talk to its daemon through a **Unix socket** instead of a TCP port, and start it without secrets on its command line.
+`Mips\JeedomTools\UnixSocketDaemonTrait` lets a plugin talk to its daemon through a **Unix socket** instead of a TCP port, and start it without secrets on its command line.
 
 It improves on the [TCP approach](TcpSocketDaemonTrait.md):
 
@@ -33,7 +33,7 @@ Neither method calls `deamon_info()` nor throws when the daemon is down: a stopp
 ```PHP
 require_once __DIR__ . '/../../vendor/autoload.php';
 
-use Mips\Helpers\UnixSocketDaemonTrait;
+use Mips\JeedomTools\UnixSocketDaemonTrait;
 
 class pluginTemplate extends eqLogic {
     use UnixSocketDaemonTrait;
