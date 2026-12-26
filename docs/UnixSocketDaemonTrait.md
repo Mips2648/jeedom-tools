@@ -76,6 +76,7 @@ In addition to the bootstrap exchange described in [`DaemonBootstrapTrait`](Daem
 
 The Python library [`jeedomdaemon`](https://github.com/Mips2648/jeedom-daemon-py) handles all of this from **version 3** (`jeedomdaemon>=3` in `resources/requirements.txt`, Python 3.11 or later):
 
+- its requests to the callback carry the API key in the `X-API-Key` header: check it with [`isDaemonRequestAuthorized()`](DaemonBootstrapTrait.md#isdaemonrequestauthorized-and-getdaemonrequestapikey), not `init('apikey')`;
 - `--socket` and `--token` given by `launchDaemon()` are understood without any code; see [`DaemonBootstrapTrait`](DaemonBootstrapTrait.md#with-jeedomdaemon) for the secrets returned by `getDaemonBootstrapData()`;
 - the `apikey` is checked and removed before your `on_message` callback receives the message as a `dict`;
 - what `on_message` returns is sent back to `requestDaemon()` as `{"status": "ok", "result": ...}`, and an exception or a rejected message as `{"status": "error", "error": "..."}`.

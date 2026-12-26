@@ -12,7 +12,7 @@ Anything passed as a command-line argument (API key, user name, password...) can
 
 1. **Start**: `launchDaemon()` creates a one-time token and starts the daemon with non-sensitive arguments and `--token`.
 2. **Bootstrap**: the daemon sends the token to the plugin callback (a PHP file of the plugin). The callback checks it, consumes it and answers with the daemon configuration: the API key and any extra values (user, password...).
-3. **Run**: the daemon is reachable through its transport (TCP port or Unix socket, depending on the trait you chose). It still uses the API key to authenticate its calls to the plugin callback.
+3. **Run**: the daemon is reachable through its transport (TCP port or Unix socket, depending on the trait you chose). It still uses the API key to authenticate its calls to the plugin callback, which checks it with `isDaemonRequestAuthorized()`.
 
 ## Methods
 
@@ -20,6 +20,8 @@ Anything passed as a command-line argument (API key, user name, password...) can
 | --- | --- | --- |
 | `launchDaemon(string $python, string $script, string $callback, array $extraArgs = []): void` | public static | Starts the daemon. |
 | `handleDaemonBootstrapRequest(): void` | public static | To call at the top of the callback file; answers bootstrap requests. |
+| `isDaemonRequestAuthorized(): bool` | public static | To use in the callback file instead of `jeedom::apiAccess(init('apikey'), ...)`: checks the API key of a daemon request, sent in the `X-API-Key` header or in the url. |
+| `getDaemonRequestApiKey(): string` | public static | Reads that API key (used by `isDaemonRequestAuthorized()`). |
 | `createDaemonBootstrapToken(): string` | public static | Creates a one-time token (used by `launchDaemon()`). |
 | `getDaemonBootstrapData(): array` | protected static, **overridable** | Returns `[]` by default; override it in the plugin class to give the daemon its own secrets. |
 | `daemonBootstrapTtl(): int` | protected static, **overridable** | Validity of the bootstrap token in seconds, `5` by default. Override it in the plugin class if the daemon needs more time to call the callback. |
@@ -38,6 +40,21 @@ Builds the command line and runs it in the background, with the output appended 
 | `--pid` | `<plugin tmp folder>/daemon.pid` |
 
 `$extraArgs` adds more arguments (`['--cycle' => 0.5]`); keep them **non-sensitive**, as they are visible in `ps`. Every value is passed through `escapeshellarg()`.
+
+`jeedomdaemon` v3 sends the API key in the `X-API-Key` header of its requests to the callback. If needed, `['--apikeytransport' => 'url']` in `$extraArgs` makes it send the key in the url (`?apikey=...`) as before v3. **This is not recommended**: the url, API key included, ends up in the access logs of the web server. `isDaemonRequestAuthorized()` accepts both, so there is no reason to use it once the callback is updated.
+
+### `isDaemonRequestAuthorized()` and `getDaemonRequestApiKey()`
+
+Every request of the daemon to the callback (the start-up test `GET <callback>?test=1` and the `POST` of data) carries the plugin API key:
+
+- in the `X-API-Key` HTTP header with `jeedomdaemon` v3 (default);
+- in the url, as the `apikey` parameter, with older daemons or with `--apikeytransport url`.
+
+`getDaemonRequestApiKey()` is the single place where the key is read: the header first, then the `apikey` parameter of the request (url, then POST form), or `''` if there is none. `init('apikey')` cannot be used for this, since it does not read headers.
+
+`isDaemonRequestAuthorized()` passes that key to `jeedom::apiAccess()` for the plugin and returns the result; it returns `false` when the request carries no key. Call it once at the top of the callback, after `handleDaemonBootstrapRequest()`: it covers both the test and the data, whatever the daemon version.
+
+The bootstrap request itself carries no API key; it is handled by `handleDaemonBootstrapRequest()`, before this check.
 
 ### `handleDaemonBootstrapRequest()`
 
@@ -88,14 +105,28 @@ public static function deamon_start() {
 }
 ```
 
-**2. Answer the bootstrap** at the top of the callback file, before the API key check:
+**2. Update the callback file**: answer the bootstrap first, then check the API key with `isDaemonRequestAuthorized()` instead of `jeedom::apiAccess(init('apikey'), ...)`:
 
 ```PHP
 require_once __DIR__ . '/../../../../core/php/core.inc.php';
-pluginTemplate::handleDaemonBootstrapRequest();
 
-// ... existing callback code, including the API key check
+pluginTemplate::handleDaemonBootstrapRequest(); // answers the bootstrap request and stops, otherwise does nothing
+
+if (!pluginTemplate::isDaemonRequestAuthorized()) { // X-API-Key header (jeedomdaemon v3) or ?apikey= (older daemons)
+    echo __("Vous n'etes pas autorisé à effectuer cette action", __FILE__);
+    die();
+}
+
+if (init('test') != '') { // start-up test of the daemon
+    echo 'OK';
+    die();
+}
+
+$result = json_decode(file_get_contents('php://input'), true);
+// ... handle the data sent by the daemon
 ```
+
+This step is needed with `jeedomdaemon` v3 even if you do not use `launchDaemon()`: a v3 daemon sends the API key in the `X-API-Key` header, which `init('apikey')` does not read, so the old check would reject it and the daemon would not start.
 
 ## Daemon side
 
@@ -103,7 +134,8 @@ The daemon must implement the other half of the exchange:
 
 - accept the arguments listed above (and not expect the API key, user... on the command line);
 - on start, send `{"bootstrap_token": <--token>}` to `--callback`, and apply the response to its configuration (at least `apikey`); it must not start if the exchange is refused;
-- then listen on its transport as usual.
+- then listen on its transport as usual;
+- send the API key with each request to the callback, in the `X-API-Key` header (or the `apikey` url parameter).
 
 ### With `jeedomdaemon`
 
@@ -134,6 +166,8 @@ class MyDaemon(BaseDaemon):
 
 MyDaemon().run()
 ```
+
+Its requests to the callback carry the API key in the `X-API-Key` header, checked by `isDaemonRequestAuthorized()`; see [`launchDaemon()`](#launchdaemon) for `--apikeytransport url`, not recommended.
 
 If Jeedom refuses the token or cannot be reached, the daemon does not start. See the [Secrets](https://github.com/Mips2648/jeedom-daemon-py#secrets) section of the library for details.
 

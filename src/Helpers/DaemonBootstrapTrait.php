@@ -13,6 +13,8 @@ use log;
  *  - launchDaemon() starts the daemon with non-sensitive arguments and a one-time token.
  *  - The daemon exchanges the token for its configuration (apikey, user, password...)
  *    with the plugin callback, which answers through handleDaemonBootstrapRequest().
+ *  - The other requests of the daemon to the callback are checked with isDaemonRequestAuthorized(),
+ *    which reads the API key from the X-API-Key header (jeedomdaemon v3) or from the url (older daemons).
  *
  * The using trait only has to provide the transport specific arguments
  * (getDaemonTransportArgs) and its own sendToDaemon().
@@ -59,6 +61,37 @@ trait DaemonBootstrapTrait {
         $token = bin2hex(random_bytes(32));
         cache::set(self::daemonBootstrapCacheKey($token), time() + $ttl, $ttl + 10);
         return $token;
+    }
+
+    /**
+     * API key sent by the daemon with a request to the plugin callback (start-up test or data).
+     *
+     * jeedomdaemon v3 sends it in the X-API-Key header. Older daemons, or v3 started with
+     * --apikeytransport url, send it as the apikey parameter of the request, which is read as a fallback.
+     * Note: init('apikey') does not read headers.
+     *
+     * @return string the API key, or '' if the request does not carry one
+     */
+    public static function getDaemonRequestApiKey(): string {
+        $header = $_SERVER['HTTP_X_API_KEY'] ?? '';
+        if (is_string($header) && $header !== '') {
+            return $header;
+        }
+        foreach ([$_GET, $_POST] as $params) {
+            if (isset($params['apikey']) && is_string($params['apikey']) && $params['apikey'] !== '') {
+                return $params['apikey'];
+            }
+        }
+        return '';
+    }
+
+    /**
+     * Checks the API key of a daemon request to the plugin callback, wherever the daemon put it
+     * (see getDaemonRequestApiKey()). To use instead of jeedom::apiAccess(init('apikey'), ...).
+     */
+    public static function isDaemonRequestAuthorized(): bool {
+        $apikey = self::getDaemonRequestApiKey();
+        return $apikey !== '' && jeedom::apiAccess($apikey, __CLASS__);
     }
 
     /**
@@ -110,7 +143,9 @@ trait DaemonBootstrapTrait {
      * @param string $python    python command (e.g. self::PYTHON_PATH)
      * @param string $script    path of the daemon script
      * @param string $callback  full URL of the plugin callback
-     * @param array  $extraArgs additional NON sensitive arguments, e.g. ['--cycle' => 0.5]
+     * @param array  $extraArgs additional NON sensitive arguments, e.g. ['--cycle' => 0.5];
+     *                          ['--apikeytransport' => 'url'] makes jeedomdaemon v3 send the API key in the url
+     *                          as before, which is not recommended (it ends up in the web server access logs)
      */
     public static function launchDaemon(string $python, string $script, string $callback, array $extraArgs = []): void {
         $args = array_merge(
