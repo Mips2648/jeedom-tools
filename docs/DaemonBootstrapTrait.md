@@ -105,7 +105,37 @@ The daemon must implement the other half of the exchange:
 - on start, send `{"bootstrap_token": <--token>}` to `--callback`, and apply the response to its configuration (at least `apikey`); it must not start if the exchange is refused;
 - then listen on its transport as usual.
 
-This is what `jeedom-daemon-py` v3 handles for you.
+### With `jeedomdaemon`
+
+The Python library [`jeedomdaemon`](https://github.com/Mips2648/jeedom-daemon-py) (Python 3.11 or later) implements this exchange from **version 3**: add it to `resources/requirements.txt`, there is nothing to code for the bootstrap itself.
+
+```
+jeedomdaemon>=3
+```
+
+Each key returned by `getDaemonBootstrapData()` is applied to the daemon configuration as if it had been given on the command line, so it must be declared as an argument, **not** `required` since it is not on the command line. With the `username` and `password` keys of the example above:
+
+```python
+from jeedomdaemon import BaseConfig, BaseDaemon
+
+class MyConfig(BaseConfig):
+    def __init__(self):
+        super().__init__()
+        self.add_argument("--username", type=str)
+        self.add_argument("--password", type=str)
+
+class MyDaemon(BaseDaemon):
+    def __init__(self) -> None:
+        super().__init__(config=MyConfig(), on_message_cb=self.on_message)
+
+    async def on_message(self, message: dict):
+        # self._config.username, self._config.password
+        ...
+
+MyDaemon().run()
+```
+
+If Jeedom refuses the token or cannot be reached, the daemon does not start. See the [Secrets](https://github.com/Mips2648/jeedom-daemon-py#secrets) section of the library for details.
 
 ## Good to know
 

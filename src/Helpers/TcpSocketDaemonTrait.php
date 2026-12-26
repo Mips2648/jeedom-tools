@@ -5,7 +5,6 @@ namespace Mips\Helpers;
 use InvalidArgumentException;
 use jeedom;
 use log;
-use RuntimeException;
 
 /**
  * Daemon reached through a TCP port on 127.0.0.1.
@@ -33,19 +32,38 @@ trait TcpSocketDaemonTrait {
 		return ['--socketport' => self::getValidatedSocketPort()];
 	}
 
-	public static function sendToDaemon(array $params): void {
+	/**
+	 * Sends a message to the daemon through the TCP port and does not wait for an answer.
+	 *
+	 * @return bool true if the message has been sent, false if the daemon is not running or unreachable
+	 * @throws InvalidArgumentException if getSocketPort() does not return a valid port
+	 */
+	public static function sendToDaemon(array $params, int $timeout = 5): bool {
+		$port = self::getValidatedSocketPort();
+
 		$deamon_info = self::deamon_info();
 		if ($deamon_info['state'] != 'ok') {
-			throw new RuntimeException("Le démon n'est pas démarré");
+			log::add(__CLASS__, 'warning', "Le démon n'est pas démarré");
+			return false;
 		}
-		$port = self::getValidatedSocketPort();
 
 		log::add(__CLASS__, 'debug', 'params to send to daemon:' . json_encode($params));
 		$params['apikey'] = jeedom::getApiKey(__CLASS__);
 		$payLoad = json_encode($params);
-		$socket = socket_create(AF_INET, SOCK_STREAM, SOL_TCP);
-		socket_connect($socket, '127.0.0.1', $port);
-		socket_write($socket, $payLoad, strlen($payLoad));
-		socket_close($socket);
+
+		$fp = @stream_socket_client("tcp://127.0.0.1:{$port}", $errno, $errstr, $timeout);
+		if ($fp === false) {
+			log::add(__CLASS__, 'error', "Démon injoignable : {$errstr} ({$errno})");
+			return false;
+		}
+		stream_set_timeout($fp, $timeout);
+		$written = @fwrite($fp, $payLoad);
+		fclose($fp);
+
+		if ($written !== strlen($payLoad)) {
+			log::add(__CLASS__, 'error', "Échec de l'envoi du message au démon");
+			return false;
+		}
+		return true;
 	}
 }

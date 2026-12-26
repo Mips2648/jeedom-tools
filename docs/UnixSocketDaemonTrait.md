@@ -24,9 +24,9 @@ Brought by [`DaemonBootstrapTrait`](DaemonBootstrapTrait.md): `launchDaemon()`, 
 Both connect to the Unix socket, add the plugin API key to `$payload` as `apikey`, send the JSON message and close the sending side of the connection (one message per connection). `$timeout` is in seconds.
 
 - `sendToDaemon()` does not wait for an answer: it returns `true` once the message is sent, and `false` (with an error in the log) if the daemon cannot be reached.
-- `requestDaemon()` waits for the answer and returns it decoded, or `null` if the daemon cannot be reached or did not answer properly. A daemon built on `jeedom-daemon-py` answers `{"status": "ok", "result": ...}` or `{"status": "error", "error": "..."}`.
+- `requestDaemon()` waits for the answer and returns it decoded, or `null` if the daemon cannot be reached or did not answer properly. A daemon built on [`jeedomdaemon`](#with-jeedomdaemon) v3 answers `{"status": "ok", "result": ...}` or `{"status": "error", "error": "..."}`.
 
-Unlike `TcpSocketDaemonTrait`, they do not call `deamon_info()` and do not throw when the daemon is down.
+Neither method calls `deamon_info()` nor throws when the daemon is down: a stopped daemon is simply unreachable, so `sendToDaemon()` returns `false` and `requestDaemon()` returns `null`.
 
 ## Example
 
@@ -55,8 +55,9 @@ class pluginTemplate extends eqLogic {
         );
     }
 
-    public function refresh() {
-        self::sendToDaemon(['action' => 'refresh']);
+    // any name of your own: do not override an eqLogic method such as refresh()
+    public function askDaemonUpdate() {
+        self::sendToDaemon(['action' => 'update']);
         $answer = self::requestDaemon(['action' => 'status']);
     }
 }
@@ -71,4 +72,26 @@ In addition to the bootstrap exchange described in [`DaemonBootstrapTrait`](Daem
 - listen on the Unix socket given by `--socket`, created with restrictive permissions (owner and group only: `0660`);
 - read one JSON message per connection until the end of the stream, check its `apikey`, then handle the message; the answer, if any, is written back on the same connection.
 
-This is what `jeedom-daemon-py` v3 handles for you.
+### With `jeedomdaemon`
+
+The Python library [`jeedomdaemon`](https://github.com/Mips2648/jeedom-daemon-py) handles all of this from **version 3** (`jeedomdaemon>=3` in `resources/requirements.txt`, Python 3.11 or later):
+
+- `--socket` and `--token` given by `launchDaemon()` are understood without any code; see [`DaemonBootstrapTrait`](DaemonBootstrapTrait.md#with-jeedomdaemon) for the secrets returned by `getDaemonBootstrapData()`;
+- the `apikey` is checked and removed before your `on_message` callback receives the message as a `dict`;
+- what `on_message` returns is sent back to `requestDaemon()` as `{"status": "ok", "result": ...}`, and an exception or a rejected message as `{"status": "error", "error": "..."}`.
+
+```python
+from jeedomdaemon import BaseDaemon
+
+class MyDaemon(BaseDaemon):
+    def __init__(self) -> None:
+        super().__init__(on_message_cb=self.on_message)
+
+    async def on_message(self, message: dict):
+        if message['action'] == 'status':
+            return {'connected': True}  # received by requestDaemon() as 'result'
+
+MyDaemon().run()
+```
+
+Version 2 of the library only listens on a TCP port: it cannot be used with this trait.

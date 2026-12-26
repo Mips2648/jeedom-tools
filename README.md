@@ -51,7 +51,9 @@ All traits live in the `Mips\Helpers` namespace. They are independent of each ot
 | Who can reach the daemon | Any local user (the API key is the only barrier) | Users allowed by the socket file permissions, plus the API key |
 | Port to manage | Yes (`getSocketPort()`) | No |
 | Secrets at start-up | Your choice: command-line arguments as before, or the one-time token with `launchDaemon()` | One-time token with `launchDaemon()` |
-| Requires a matching daemon | Only if you use `launchDaemon()` | Yes: the daemon must support the bootstrap exchange |
+| Requires a matching daemon | Only if you use `launchDaemon()` (`jeedomdaemon` v3) | Yes: Unix socket and bootstrap exchange (`jeedomdaemon` v3) |
+
+On the daemon side, the Python library [`jeedomdaemon`](https://github.com/Mips2648/jeedom-daemon-py) **version 3** implements both transports and the bootstrap exchange; each trait's documentation shows how to use it.
 
 Plugins without a daemon do not need any of them.
 
@@ -62,7 +64,7 @@ Version 3 extracts optional functionality from `MipsEqLogicTrait` into dedicated
 | v2 | v3 |
 | --- | --- |
 | `MipsEqLogicTrait` (commands, logging, community helper) | `Mips\Helpers\EqLogicTrait` |
-| daemon methods inside `MipsEqLogicTrait` | `Mips\Helpers\TcpSocketDaemonTrait` (same behaviour) or the new `Mips\Helpers\UnixSocketDaemonTrait` |
+| daemon methods inside `MipsEqLogicTrait` | `Mips\Helpers\TcpSocketDaemonTrait` (same behaviour, except that `sendToDaemon()` now returns a `bool`) or the new `Mips\Helpers\UnixSocketDaemonTrait` |
 | Python requirement helpers inside `MipsEqLogicTrait` | `Mips\Helpers\PythonRequirementsTrait` |
 
 ### Before: v2
@@ -112,7 +114,8 @@ class pluginTemplate extends eqLogic {
 
 1. Update the package and regenerate the autoloader: `composer update mips/jeedom-tools`.
 2. For each trait you use, add the matching `use Mips\Helpers\...;` import at the top of the file and replace `use MipsEqLogicTrait;` by `use EqLogicTrait;` inside the class.
-3. If your plugin has a daemon, add `TcpSocketDaemonTrait` to keep the exact v2 behaviour; its `getSocketPort()` is now abstract, so make sure your implementation declares the `: int` return type (`protected static function getSocketPort(): int`). To stop passing secrets on the command line, start the daemon with `launchDaemon()` (available with `TcpSocketDaemonTrait` too), or move to `UnixSocketDaemonTrait`; see [`DaemonBootstrapTrait`](docs/DaemonBootstrapTrait.md) for the changes needed in the daemon and in the callback file.
+3. If your plugin has a daemon, add `TcpSocketDaemonTrait` to keep the v2 behaviour; its `getSocketPort()` is now abstract, so make sure your implementation declares the `: int` return type (`protected static function getSocketPort(): int`). To stop passing secrets on the command line, start the daemon with `launchDaemon()` (available with `TcpSocketDaemonTrait` too), or move to `UnixSocketDaemonTrait`; see [`DaemonBootstrapTrait`](docs/DaemonBootstrapTrait.md) for the changes needed in the daemon and in the callback file.
+   `sendToDaemon()` no longer throws a `RuntimeException` when the daemon is not running: it now returns `false` (and `true` on success). If you relied on the exception, test the returned value instead; see [`TcpSocketDaemonTrait`](docs/TcpSocketDaemonTrait.md).
 4. If your plugin checks Python requirements, add `PythonRequirementsTrait`.
 
 Plugins that have no daemon and do not manage Python requirements only need steps 1 and 2.
