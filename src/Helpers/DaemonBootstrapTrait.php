@@ -40,8 +40,8 @@ trait DaemonBootstrapTrait {
         return [];
     }
 
-    /** Validity of the bootstrap token, in seconds. */
-    private static function daemonBootstrapTtl(): int {
+    /** Validity of the bootstrap token, in seconds. Override it in the plugin class if needed. */
+    protected static function daemonBootstrapTtl(): int {
         return 5;
     }
 
@@ -55,7 +55,7 @@ trait DaemonBootstrapTrait {
      * Only its expiration date is kept in the cache, under the hash of the token.
      */
     public static function createDaemonBootstrapToken(): string {
-        $ttl = self::daemonBootstrapTtl();
+        $ttl = static::daemonBootstrapTtl();
         $token = bin2hex(random_bytes(32));
         cache::set(self::daemonBootstrapCacheKey($token), time() + $ttl, $ttl + 10);
         return $token;

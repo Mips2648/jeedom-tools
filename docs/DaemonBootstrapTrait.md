@@ -22,6 +22,7 @@ Anything passed as a command-line argument (API key, user name, password...) can
 | `handleDaemonBootstrapRequest(): void` | public static | To call at the top of the callback file; answers bootstrap requests. |
 | `createDaemonBootstrapToken(): string` | public static | Creates a one-time token (used by `launchDaemon()`). |
 | `getDaemonBootstrapData(): array` | protected static, **overridable** | Returns `[]` by default; override it in the plugin class to give the daemon its own secrets. |
+| `daemonBootstrapTtl(): int` | protected static, **overridable** | Validity of the bootstrap token in seconds, `5` by default. Override it in the plugin class if the daemon needs more time to call the callback. |
 | `getDaemonTransportArgs(): array` | protected static, abstract | Implemented by `TcpSocketDaemonTrait` and `UnixSocketDaemonTrait`; not for the plugin. |
 
 ### `launchDaemon()`
@@ -51,7 +52,7 @@ The exchange:
 The token:
 
 - is 32 random bytes (64 hexadecimal characters);
-- is valid for 30 seconds and can be used once;
+- is valid for 5 seconds by default (see `daemonBootstrapTtl()`) and can be used once;
 - is never stored as is: only its SHA-256 hash is kept in the Jeedom cache;
 - is only accepted from `127.0.0.1` or `::1`.
 
@@ -108,6 +109,6 @@ This is what `jeedom-daemon-py` v3 handles for you.
 
 ## Good to know
 
-- The token is visible in `ps` for the short time the daemon is starting, but it is useless as soon as the daemon has used it, or after 30 seconds.
+- The token is visible in `ps` for the short time the daemon is starting, but it is useless as soon as the daemon has used it, or once it has expired (5 seconds by default).
 - The API key remains necessary: the daemon still authenticates its calls to the plugin callback with it, and the callback is reached over HTTP.
 - If Jeedom and the daemon run in different containers, the bootstrap request does not come from `127.0.0.1` and is refused.
