@@ -18,7 +18,7 @@ Anything passed as a command-line argument (API key, user name, password...) can
 
 | Method | Visibility | Description |
 | --- | --- | --- |
-| `launchDaemon(string $python, string $script, string $callback, array $extraArgs = []): void` | public static | Starts the daemon. |
+| `launchDaemon(string $python, string $script, string $callback, float $cycle = 0.5, array $extraArgs = []): void` | public static | Starts the daemon. |
 | `handleDaemonBootstrapRequest(): void` | public static | To call at the top of the callback file; answers bootstrap requests. |
 | `denyUnauthorizedDaemonRequest(): void` | public static | To call at the top of the callback file, instead of the `jeedom::apiAccess(init('apikey'), ...)` check: stops the script with HTTP 401 if the daemon request does not carry the right API key. |
 | `isDaemonRequestAuthorized(): bool` | public static | Checks the API key of a daemon request, sent in the `X-API-Key` header or in the url, without stopping the script. |
@@ -37,10 +37,11 @@ Builds the command line and runs it in the background, with the output appended 
 | `--loglevel` | Jeedom log level of the plugin, converted with `log::convertLogLevel()` |
 | transport argument | `--socketport <port>` with `TcpSocketDaemonTrait`, `--socket <path>` with `UnixSocketDaemonTrait` |
 | `--callback` | the `$callback` URL |
+| `--cycle` | `$cycle`: how often, in seconds, the daemon sends its pending data to the callback; `0.5` by default |
 | `--token` | the one-time bootstrap token |
 | `--pid` | `<plugin tmp folder>/daemon.pid` |
 
-`$extraArgs` adds more arguments (`['--cycle' => 0.5]`); keep them **non-sensitive**, as they are visible in `ps`. Every value is passed through `escapeshellarg()`.
+`$extraArgs` adds more arguments (`['--maxchangespercycle' => 1000]`); keep them **non-sensitive**, as they are visible in `ps`. Every value is passed through `escapeshellarg()`.
 
 `jeedomdaemon` v3 sends the API key in the `X-API-Key` header of its requests to the callback. If needed, `['--apikeytransport' => 'url']` in `$extraArgs` makes it send the key in the url (`?apikey=...`) as before v3. **This is not recommended**: the url, API key included, ends up in the access logs of the web server. `denyUnauthorizedDaemonRequest()` accepts both, so there is no reason to use it once the callback is updated.
 

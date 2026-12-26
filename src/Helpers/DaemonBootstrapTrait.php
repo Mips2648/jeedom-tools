@@ -161,16 +161,18 @@ trait DaemonBootstrapTrait {
      * @param string $python    python command (e.g. self::PYTHON_PATH)
      * @param string $script    path of the daemon script
      * @param string $callback  full URL of the plugin callback
-     * @param array  $extraArgs additional NON sensitive arguments, e.g. ['--cycle' => 0.5];
+     * @param float  $cycle     how often, in seconds, the daemon sends its pending data to the callback (--cycle)
+     * @param array  $extraArgs additional NON sensitive arguments, e.g. ['--maxchangespercycle' => 1000];
      *                          ['--apikeytransport' => 'url'] makes jeedomdaemon v3 send the API key in the url
      *                          as before, which is not recommended (it ends up in the web server access logs)
      */
-    public static function launchDaemon(string $python, string $script, string $callback, array $extraArgs = []): void {
+    public static function launchDaemon(string $python, string $script, string $callback, float $cycle = 0.5, array $extraArgs = []): void {
         $args = array_merge(
             ['--loglevel' => log::convertLogLevel(log::getLogLevel(__CLASS__))],
             static::getDaemonTransportArgs(),
             [
                 '--callback' => $callback,
+                '--cycle'    => var_export($cycle, true), // not (string): on PHP 7.4 it follows the locale (0,5)
                 '--token'    => self::createDaemonBootstrapToken(),
                 '--pid'      => jeedom::getTmpFolder(__CLASS__) . '/daemon.pid',
             ],
