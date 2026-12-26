@@ -1,13 +1,13 @@
-# `SocketDaemonTrait`
+# `UnixSocketDaemonTrait`
 
-`Mips\Helpers\SocketDaemonTrait` lets a plugin talk to its daemon through a **Unix socket** instead of a TCP port, and start it without secrets on its command line.
+`Mips\Helpers\UnixSocketDaemonTrait` lets a plugin talk to its daemon through a **Unix socket** instead of a TCP port, and start it without secrets on its command line.
 
-It improves on the [TCP approach](TcpDaemonTrait.md):
+It improves on the [TCP approach](TcpSocketDaemonTrait.md):
 
 - **No open local port**: any local user can connect to a TCP port on `127.0.0.1`. A Unix socket is a file, protected by its permissions (and by the API key). It also removes the port conflicts between plugins.
 - **No secret in `ps`**: through [`DaemonBootstrapTrait`](DaemonBootstrapTrait.md), included in this trait, the daemon is started with a one-time token and exchanges it for its configuration. This part is **not** optional here: the daemon must support the bootstrap.
 
-> Use either `SocketDaemonTrait` or `TcpDaemonTrait` in a class, not both: they both define `sendToDaemon()`.
+> Use either `UnixSocketDaemonTrait` or `TcpSocketDaemonTrait` in a class, not both: they both define `sendToDaemon()`.
 
 ## Methods
 
@@ -26,17 +26,17 @@ Both connect to the Unix socket, add the plugin API key to `$payload` as `apikey
 - `sendToDaemon()` does not wait for an answer: it returns `true` once the message is sent, and `false` (with an error in the log) if the daemon cannot be reached.
 - `requestDaemon()` waits for the answer and returns it decoded, or `null` if the daemon cannot be reached or did not answer properly. A daemon built on `jeedom-daemon-py` answers `{"status": "ok", "result": ...}` or `{"status": "error", "error": "..."}`.
 
-Unlike `TcpDaemonTrait`, they do not call `deamon_info()` and do not throw when the daemon is down.
+Unlike `TcpSocketDaemonTrait`, they do not call `deamon_info()` and do not throw when the daemon is down.
 
 ## Example
 
 ```PHP
 require_once __DIR__ . '/../../vendor/autoload.php';
 
-use Mips\Helpers\SocketDaemonTrait;
+use Mips\Helpers\UnixSocketDaemonTrait;
 
 class pluginTemplate extends eqLogic {
-    use SocketDaemonTrait;
+    use UnixSocketDaemonTrait;
 
     protected static function getDaemonBootstrapData(): array {
         return [

@@ -7,7 +7,7 @@ use jeedom;
 use log;
 
 /**
- * Shared part of the daemon traits (TcpDaemonTrait, SocketDaemonTrait):
+ * Shared part of the daemon traits (TcpSocketDaemonTrait, UnixSocketDaemonTrait):
  * start the daemon with a one-time bootstrap token instead of secrets on the command line.
  *
  *  - launchDaemon() starts the daemon with non-sensitive arguments and a one-time token.
@@ -42,7 +42,7 @@ trait DaemonBootstrapTrait {
 
     /** Validity of the bootstrap token, in seconds. */
     private static function daemonBootstrapTtl(): int {
-        return 30;
+        return 5;
     }
 
     /** The token itself is never stored: the cache key is derived from its hash. */

@@ -11,7 +11,7 @@ use log;
  * Also provides launchDaemon() and handleDaemonBootstrapRequest() (see DaemonBootstrapTrait):
  * the daemon is started with a one-time token and no secret on its command line.
  */
-trait SocketDaemonTrait {
+trait UnixSocketDaemonTrait {
     use DaemonBootstrapTrait;
 
     /** Path of the Unix socket on which the daemon listens. */

@@ -2,7 +2,7 @@
 
 `Mips\Helpers\DaemonBootstrapTrait` starts a plugin daemon **without any secret on its command line**.
 
-It is the part shared by [`TcpDaemonTrait`](TcpDaemonTrait.md) and [`SocketDaemonTrait`](SocketDaemonTrait.md), which both include it: you do not have to `use` it yourself, and everything below is available as soon as your class uses one of them.
+It is the part shared by [`TcpSocketDaemonTrait`](TcpSocketDaemonTrait.md) and [`UnixSocketDaemonTrait`](UnixSocketDaemonTrait.md), which both include it: you do not have to `use` it yourself, and everything below is available as soon as your class uses one of them.
 
 ## Why
 
@@ -22,7 +22,7 @@ Anything passed as a command-line argument (API key, user name, password...) can
 | `handleDaemonBootstrapRequest(): void` | public static | To call at the top of the callback file; answers bootstrap requests. |
 | `createDaemonBootstrapToken(): string` | public static | Creates a one-time token (used by `launchDaemon()`). |
 | `getDaemonBootstrapData(): array` | protected static, **overridable** | Returns `[]` by default; override it in the plugin class to give the daemon its own secrets. |
-| `getDaemonTransportArgs(): array` | protected static, abstract | Implemented by `TcpDaemonTrait` and `SocketDaemonTrait`; not for the plugin. |
+| `getDaemonTransportArgs(): array` | protected static, abstract | Implemented by `TcpSocketDaemonTrait` and `UnixSocketDaemonTrait`; not for the plugin. |
 
 ### `launchDaemon()`
 
@@ -31,7 +31,7 @@ Builds the command line and runs it in the background, with the output appended 
 | Argument | Value |
 | --- | --- |
 | `--loglevel` | Jeedom log level of the plugin, converted with `log::convertLogLevel()` |
-| transport argument | `--socketport <port>` with `TcpDaemonTrait`, `--socket <path>` with `SocketDaemonTrait` |
+| transport argument | `--socketport <port>` with `TcpSocketDaemonTrait`, `--socket <path>` with `UnixSocketDaemonTrait` |
 | `--callback` | the `$callback` URL |
 | `--token` | the one-time bootstrap token |
 | `--pid` | `<plugin tmp folder>/daemon.pid` |

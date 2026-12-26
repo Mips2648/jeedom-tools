@@ -1,10 +1,10 @@
-# `TcpDaemonTrait`
+# `TcpSocketDaemonTrait`
 
-`Mips\Helpers\TcpDaemonTrait` lets a plugin send messages to its daemon over a TCP socket on `127.0.0.1`, and optionally start it without secrets on its command line.
+`Mips\Helpers\TcpSocketDaemonTrait` lets a plugin send messages to its daemon over a TCP socket on `127.0.0.1`, and optionally start it without secrets on its command line.
 
-It is the simple option: the daemon listens on a local port and the plugin writes a JSON payload to it. If you would rather not expose a TCP port, see [`SocketDaemonTrait`](SocketDaemonTrait.md).
+It is the simple option: the daemon listens on a local port and the plugin writes a JSON payload to it. If you would rather not expose a TCP port, see [`UnixSocketDaemonTrait`](UnixSocketDaemonTrait.md).
 
-> Use either `TcpDaemonTrait` or `SocketDaemonTrait` in a class, not both: they both define `sendToDaemon()`.
+> Use either `TcpSocketDaemonTrait` or `UnixSocketDaemonTrait` in a class, not both: they both define `sendToDaemon()`.
 
 ## What the plugin must provide
 
@@ -40,10 +40,10 @@ The trait includes [`DaemonBootstrapTrait`](DaemonBootstrapTrait.md), which brin
 ```PHP
 require_once __DIR__ . '/../../vendor/autoload.php';
 
-use Mips\Helpers\TcpDaemonTrait;
+use Mips\Helpers\TcpSocketDaemonTrait;
 
 class pluginTemplate extends eqLogic {
-    use TcpDaemonTrait;
+    use TcpSocketDaemonTrait;
 
     protected static function getSocketPort(): int {
         return 12345;
@@ -79,5 +79,5 @@ class pluginTemplate extends eqLogic {
 
 ## Good to know
 
-- Any local user can connect to a TCP port on `127.0.0.1`; the API key is the only barrier. [`SocketDaemonTrait`](SocketDaemonTrait.md) replaces the port by a Unix socket protected by file permissions.
+- Any local user can connect to a TCP port on `127.0.0.1`; the API key is the only barrier. [`UnixSocketDaemonTrait`](UnixSocketDaemonTrait.md) replaces the port by a Unix socket protected by file permissions.
 - Without `launchDaemon()`, the secrets given to the daemon as start-up arguments are visible to every local user running `ps`.

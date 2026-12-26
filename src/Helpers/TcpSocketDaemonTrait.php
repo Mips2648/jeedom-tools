@@ -13,7 +13,7 @@ use RuntimeException;
  * Also provides launchDaemon() and handleDaemonBootstrapRequest() (see DaemonBootstrapTrait)
  * to start the daemon without secrets on its command line. Using them is optional.
  */
-trait TcpDaemonTrait {
+trait TcpSocketDaemonTrait {
 	use DaemonBootstrapTrait;
 
 	/** TCP port (1 to 65535) on which the daemon listens, to implement in the plugin class. */
