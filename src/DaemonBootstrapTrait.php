@@ -160,15 +160,19 @@ trait DaemonBootstrapTrait {
     /**
      * Starts the daemon: only non-sensitive arguments and the token go on the command line.
      *
-     * @param string $python    python command (e.g. self::PYTHON_PATH)
-     * @param string $script    path of the daemon script
-     * @param string $callback  full URL of the plugin callback
-     * @param float  $cycle     how often, in seconds, the daemon sends its pending data to the callback (--cycle)
-     * @param array  $extraArgs additional NON sensitive arguments, e.g. ['--maxchangespercycle' => 1000];
-     *                          ['--apikeytransport' => 'url'] makes jeedomdaemon v3 send the API key in the url
-     *                          as before, which is not recommended (it ends up in the web server access logs)
+     * Works for a daemon written in any language, as long as it implements the bootstrap exchange.
+     *
+     * @param string $interpreter command that runs the script, inserted as is, so it can hold options
+     *                            (e.g. system::getCmdPython3(__CLASS__) when the venv is managed by the Jeedom core,
+     *                            self::PYTHON_PATH for a venv managed by the plugin, 'node', 'python3 -u')
+     * @param string $script      path of the daemon script, escaped with escapeshellarg()
+     * @param string $callback    full URL of the plugin callback
+     * @param float  $cycle       how often, in seconds, the daemon sends its pending data to the callback (--cycle)
+     * @param array  $extraArgs   additional NON sensitive arguments, e.g. ['--maxchangespercycle' => 1000];
+     *                            ['--apikeytransport' => 'url'] makes jeedomdaemon v3 send the API key in the url
+     *                            as before, which is not recommended (it ends up in the web server access logs)
      */
-    public static function launchDaemon(string $python, string $script, string $callback, float $cycle = 0.5, array $extraArgs = []): void {
+    public static function launchDaemon(string $interpreter, string $script, string $callback, float $cycle = 0.5, array $extraArgs = []): void {
         $args = array_merge(
             ['--loglevel' => log::convertLogLevel(log::getLogLevel(__CLASS__))],
             static::getDaemonTransportArgs(),
@@ -181,7 +185,7 @@ trait DaemonBootstrapTrait {
             $extraArgs
         );
 
-        $cmd = $python . ' ' . escapeshellarg($script);
+        $cmd = $interpreter . ' ' . escapeshellarg($script);
         foreach ($args as $name => $value) {
             $cmd .= ' ' . $name . ' ' . escapeshellarg((string) $value);
         }

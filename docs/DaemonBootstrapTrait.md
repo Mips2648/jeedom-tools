@@ -18,7 +18,7 @@ Anything passed as a command-line argument (API key, user name, password...) can
 
 | Method | Visibility | Description |
 | --- | --- | --- |
-| `launchDaemon(string $python, string $script, string $callback, float $cycle = 0.5, array $extraArgs = []): void` | public static | Starts the daemon. |
+| `launchDaemon(string $interpreter, string $script, string $callback, float $cycle = 0.5, array $extraArgs = []): void` | public static | Starts the daemon. |
 | `handleDaemonBootstrapRequest(): void` | public static | To call at the top of the callback file; answers bootstrap requests. |
 | `denyUnauthorizedDaemonRequest(): void` | public static | To call at the top of the callback file, instead of the `jeedom::apiAccess(init('apikey'), ...)` check: stops the script with HTTP 401 if the daemon request does not carry the right API key. |
 | `isDaemonRequestAuthorized(): bool` | public static | Checks the API key of a daemon request, sent in the `X-API-Key` header or in the url, without stopping the script. |
@@ -30,7 +30,17 @@ Anything passed as a command-line argument (API key, user name, password...) can
 
 ### `launchDaemon()`
 
-Builds the command line and runs it in the background, with the output appended to the `<plugin>_daemon` log. Arguments given to the daemon:
+Builds the command line and runs it in the background, with the output appended to the `<plugin>_daemon` log.
+
+The daemon can be written in any language: `$interpreter` is the command that runs `$script`. It is inserted as is, so it can be a path or hold options, while `$script` is escaped with `escapeshellarg()`:
+
+```PHP
+self::launchDaemon(system::getCmdPython3(__CLASS__), "{$path}/mydaemond.py", $callback); // Python, venv managed by the Jeedom core
+self::launchDaemon(self::PYTHON_PATH, "{$path}/mydaemond.py", $callback);               // Python, venv managed by the plugin
+self::launchDaemon('node', "{$path}/mydaemond.js", $callback);                          // Node.js
+```
+
+Arguments given to the daemon:
 
 | Argument | Value |
 | --- | --- |
@@ -133,16 +143,16 @@ This step is required with `launchDaemon()`: the daemon, started with `--token`,
 
 ## Daemon side
 
-The daemon must implement the other half of the exchange:
+Whatever its language, the daemon must implement the other half of the exchange:
 
-- accept the arguments listed above (and not expect the API key, user... on the command line);
+- accept all the arguments listed in [`launchDaemon()`](#launchdaemon), `--cycle` included, even if it has no use for some of them (and not expect the API key, user... on the command line);
 - on start, send `{"bootstrap_token": <--token>}` to `--callback`, and apply the response to its configuration (at least `apikey`); it must not start if the exchange is refused;
 - then listen on its transport as usual;
 - send the API key with each request to the callback, in the `X-API-Key` header (or the `apikey` url parameter).
 
 ### With `jeedomdaemon`
 
-The Python library [`jeedomdaemon`](https://github.com/Mips2648/jeedom-daemon-py) (Python 3.11 or later) implements this exchange from **version 3**: add it to `resources/requirements.txt`, there is nothing to code for the bootstrap itself.
+For a daemon written in Python, the library [`jeedomdaemon`](https://github.com/Mips2648/jeedom-daemon-py) (Python 3.11 or later) implements this exchange from **version 3**: add it to `resources/requirements.txt`, there is nothing to code for the bootstrap itself.
 
 ```
 jeedomdaemon>=3
