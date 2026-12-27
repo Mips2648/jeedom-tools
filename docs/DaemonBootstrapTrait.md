@@ -43,14 +43,14 @@ Builds the command line and runs it in the background, with the output appended 
 
 `$extraArgs` adds more arguments (`['--maxchangespercycle' => 1000]`); keep them **non-sensitive**, as they are visible in `ps`. Every value is passed through `escapeshellarg()`.
 
-`jeedomdaemon` v3 sends the API key in the `X-API-Key` header of its requests to the callback. If needed, `['--apikeytransport' => 'url']` in `$extraArgs` makes it send the key in the url (`?apikey=...`) as before v3. **This is not recommended**: the url, API key included, ends up in the access logs of the web server. `denyUnauthorizedDaemonRequest()` accepts both, so there is no reason to use it once the callback is updated.
+Started with `--token`, as `launchDaemon()` does, `jeedomdaemon` v3 sends the API key in the `X-API-Key` header of its requests to the callback. If needed, `['--apikeytransport' => 'url']` in `$extraArgs` makes it send the key in the url (`?apikey=...`) as before v3. **This is not recommended**: the url, API key included, ends up in the access logs of the web server. `denyUnauthorizedDaemonRequest()` accepts both, so there is no reason to use it once the callback is updated.
 
 ### `denyUnauthorizedDaemonRequest()`, `isDaemonRequestAuthorized()` and `getDaemonRequestApiKey()`
 
 Every request of the daemon to the callback (the start-up test `GET <callback>?test=1` and the `POST` of data) carries the plugin API key:
 
-- in the `X-API-Key` HTTP header with `jeedomdaemon` v3 (default);
-- in the url, as the `apikey` parameter, with older daemons or with `--apikeytransport url`.
+- in the `X-API-Key` HTTP header with a `jeedomdaemon` v3 daemon started with `--token` (by `launchDaemon()`), or with `--apikeytransport header`;
+- in the url, as the `apikey` parameter, with a `jeedomdaemon` v3 daemon started with `--apikey` (deprecated), with `--apikeytransport url`, or with older daemons.
 
 `getDaemonRequestApiKey()` is the single place where the key is read: the header first, then the `apikey` parameter of the request (url, then POST form), or `''` if there is none. `init('apikey')` cannot be used for this, since it does not read headers.
 
@@ -118,7 +118,7 @@ require_once __DIR__ . '/../../../../core/php/core.inc.php';
 
 pluginTemplate::handleDaemonBootstrapRequest(); // answers the bootstrap request and stops, otherwise does nothing
 
-pluginTemplate::denyUnauthorizedDaemonRequest(); // X-API-Key header (jeedomdaemon v3) or ?apikey= (older daemons); HTTP 401 and stops if invalid
+pluginTemplate::denyUnauthorizedDaemonRequest(); // X-API-Key header (daemon started with --token) or ?apikey= (--apikey, older daemons); HTTP 401 and stops if invalid
 
 if (init('test') != '') { // start-up test of the daemon
     echo 'OK';
@@ -129,7 +129,7 @@ $result = json_decode(file_get_contents('php://input'), true);
 // ... handle the data sent by the daemon
 ```
 
-This step is needed with `jeedomdaemon` v3 even if you do not use `launchDaemon()`: a v3 daemon sends the API key in the `X-API-Key` header, which `init('apikey')` does not read, so the old check would reject every request, and since it answers HTTP 200 the daemon would not even notice.
+This step is required with `launchDaemon()`: the daemon, started with `--token`, sends the API key in the `X-API-Key` header, which `init('apikey')` does not read, so the old check would reject every request, and since it answers HTTP 200 the daemon would not even notice. It is recommended even for a daemon still started with `--apikey`, which sends the key in the url: `denyUnauthorizedDaemonRequest()` accepts it too, and answers HTTP 401 instead of 200 to an invalid request.
 
 ## Daemon side
 

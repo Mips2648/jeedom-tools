@@ -14,7 +14,8 @@ use log;
  *  - The daemon exchanges the token for its configuration (apikey, user, password...)
  *    with the plugin callback, which answers through handleDaemonBootstrapRequest().
  *  - The other requests of the daemon to the callback are checked with denyUnauthorizedDaemonRequest(),
- *    which reads the API key from the X-API-Key header (jeedomdaemon v3) or from the url (older daemons).
+ *    which reads the API key from the X-API-Key header (jeedomdaemon v3 started with --token)
+ *    or from the url (started with --apikey, or older daemons).
  *
  * The using trait only has to provide the transport specific arguments
  * (getDaemonTransportArgs) and its own sendToDaemon().
@@ -66,8 +67,9 @@ trait DaemonBootstrapTrait {
     /**
      * API key sent by the daemon with a request to the plugin callback (start-up test or data).
      *
-     * jeedomdaemon v3 sends it in the X-API-Key header. Older daemons, or v3 started with
-     * --apikeytransport url, send it as the apikey parameter of the request, which is read as a fallback.
+     * jeedomdaemon v3 started with --token (as launchDaemon() does) sends it in the X-API-Key header.
+     * Started with --apikey or --apikeytransport url, or older daemons, send it as the apikey parameter
+     * of the request, which is read as a fallback.
      * Note: init('apikey') does not read headers.
      *
      * @return string the API key, or '' if the request does not carry one
