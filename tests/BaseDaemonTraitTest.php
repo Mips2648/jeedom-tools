@@ -134,6 +134,19 @@ namespace Mips\Tests {
             return (int) trim((string) shell_exec($shellCommand . ' > /dev/null 2>&1 & echo $!'));
         }
 
+        /**
+         * Whether the process still runs. A process that has ended can stay a zombie, still known to posix_getsid(),
+         * when the PID 1 of the container does not reap orphans (as in the CI): it counts as ended.
+         */
+        private function isRunning(int $pid): bool {
+            if (@posix_getsid($pid) === false) {
+                return false;
+            }
+            $stat = (string) @file_get_contents("/proc/{$pid}/stat");
+            $end = strrpos($stat, ')');
+            return $end === false || substr($stat, $end + 2, 1) !== 'Z';
+        }
+
         public function testNotRunningWithoutPidFile() {
             $this->assertFalse(myplugin::isDaemonRunning());
         }
@@ -166,7 +179,7 @@ namespace Mips\Tests {
 
             myplugin::stopDaemon();
 
-            $this->assertFalse(@posix_getsid($pid));
+            $this->assertFalse($this->isRunning($pid));
             $this->assertFileDoesNotExist($this->pidFile());
             $this->assertSame(['info:Arrêt démon'], \log::$messages);
         }
@@ -180,7 +193,7 @@ namespace Mips\Tests {
             myplugin::stopDaemon();
             usleep(200000);
 
-            $this->assertFalse(@posix_getsid($pid));
+            $this->assertFalse($this->isRunning($pid));
             $this->assertFileDoesNotExist($this->pidFile());
             $this->assertSame(['info:Arrêt démon', "warning:Le démon ne s'est pas arrêté, arrêt forcé"], \log::$messages);
         }
