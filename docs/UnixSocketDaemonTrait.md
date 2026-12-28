@@ -15,7 +15,6 @@ It improves on the [TCP approach](TcpSocketDaemonTrait.md):
 | --- | --- | --- |
 | `sendToDaemon(array $payload, int $timeout = 5): bool` | public static | Sends a message through the Unix socket, without waiting for an answer. |
 | `requestDaemon(array $payload, int $timeout = 5): ?array` | public static | Sends a message and waits for the answer of the daemon. |
-| `getDaemonSocketPath(): string` | public static | Path of the Unix socket: `<plugin tmp folder>/daemon.sock`. |
 
 Brought by [`DaemonBootstrapTrait`](DaemonBootstrapTrait.md): `launchDaemon()`, `handleDaemonBootstrapRequest()`, `createDaemonBootstrapToken()` and the optional hook `getDaemonBootstrapData()`. With `launchDaemon()`, the transport argument given to the daemon is `--socket <getDaemonSocketPath()>`.
 
