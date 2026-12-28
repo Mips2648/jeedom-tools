@@ -115,9 +115,9 @@ Started with `--token`, as `launchDaemon()` does, `jeedomdaemon` v3 sends the AP
 
 ### `isDaemonRunning()` and `stopDaemon()`
 
-`launchDaemon()` gives the daemon a pid file, `<plugin tmp folder>/daemon.pid` (`--pid`), which the daemon writes at start-up and removes when it stops. These two methods use it, so the plugin does not need to know its path:
+`launchDaemon()` gives the daemon a pid file, `<plugin tmp folder>/daemon.pid` (`--pid`), which the daemon writes at start-up and removes when it stops. These two methods use it, so the plugin does not need to know its path; they therefore only work with a daemon started by `launchDaemon()`:
 
-- `isDaemonRunning()` returns whether the process of the pid file is running (`posix_getsid()`), and removes a pid file left by a daemon that is no longer running. Use it for the `state` of `deamon_info()`; Jeedom relies on it to show the daemon status and to restart the daemon automatically.
+- `isDaemonRunning()` returns whether the process of the pid file is running (`posix_getsid()`; a zombie process, which has ended but not been reaped yet, as can happen in a container, counts as stopped), and removes a pid file left by a daemon that is no longer running. Use it for the `state` of `deamon_info()`; Jeedom relies on it to show the daemon status and to restart the daemon automatically.
 - `stopDaemon()` sends `SIGTERM` to the daemon, so that it stops by itself (`jeedomdaemon` then calls `on_stop`), waits at most `daemonStopTimeout()` seconds (5 by default), kills it with `SIGKILL` if it is still running (with a warning in the log), and removes the pid file. It does nothing if there is no pid file.
 
 The pid file tells whether the process is running, which is what Jeedom asks. Connecting to the daemon would rather tell whether it answers right now: a daemon busy for a few seconds would look stopped, and the automatic restart would kill a daemon that works.

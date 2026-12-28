@@ -114,7 +114,7 @@ class pluginTemplate extends eqLogic {
 
 ### Migration checklist
 
-1. Update the package and regenerate the autoloader: `composer update mips/jeedom-tools`.
+1. Update the package and regenerate the autoloader: `composer require "mips/jeedom-tools:^3.1"`.
 2. For each trait you use, add the matching `use Mips\JeedomTools\...;` import at the top of the file and replace `use MipsEqLogicTrait;` by `use EqLogicTrait;` inside the class.
 3. If your plugin has a daemon, add `TcpSocketDaemonTrait` to keep the v2 behaviour; its `getSocketPort()` is now abstract, so make sure your implementation declares the `: int` return type (`protected static function getSocketPort(): int`). To stop passing secrets on the command line, start the daemon with `launchDaemon()` (available with `TcpSocketDaemonTrait` too), or move to `UnixSocketDaemonTrait`; see [`BaseDaemonTrait`](docs/BaseDaemonTrait.md) for the changes needed in the daemon and in the callback file.
    - `sendToDaemon()` no longer throws a `RuntimeException` when the daemon is not running: it now returns `false` (and `true` on success). If you relied on the exception, test the returned value instead; see [`TcpSocketDaemonTrait`](docs/TcpSocketDaemonTrait.md).
