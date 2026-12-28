@@ -15,7 +15,7 @@ trait UnixSocketDaemonTrait {
     use DaemonBootstrapTrait;
 
     /** Path of the Unix socket on which the daemon listens. */
-    public static function getDaemonSocketPath(): string {
+    private static function getDaemonSocketPath(): string {
         return jeedom::getTmpFolder(__CLASS__) . '/daemon.sock';
     }
 
