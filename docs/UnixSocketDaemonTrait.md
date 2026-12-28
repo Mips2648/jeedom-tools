@@ -5,7 +5,7 @@
 It improves on the [TCP approach](TcpSocketDaemonTrait.md):
 
 - **No open local port**: any local user can connect to a TCP port on `127.0.0.1`. A Unix socket is a file, protected by its permissions (and by the API key). It also removes the port conflicts between plugins.
-- **No secret in `ps`**: through [`DaemonBootstrapTrait`](DaemonBootstrapTrait.md), included in this trait, the daemon is started with a one-time token and exchanges it for its configuration. This part is **not** optional here: the daemon must support the bootstrap.
+- **No secret in `ps`**: through [`BaseDaemonTrait`](BaseDaemonTrait.md), included in this trait, the daemon is started with a one-time token and exchanges it for its configuration. This part is **not** optional here: the daemon must support the bootstrap.
 
 > Use either `UnixSocketDaemonTrait` or `TcpSocketDaemonTrait` in a class, not both: they both define `sendToDaemon()`.
 
@@ -16,7 +16,7 @@ It improves on the [TCP approach](TcpSocketDaemonTrait.md):
 | `sendToDaemon(array $payload, int $timeout = 5): bool` | public static | Sends a message through the Unix socket, without waiting for an answer. |
 | `requestDaemon(array $payload, int $timeout = 5): ?array` | public static | Sends a message and waits for the answer of the daemon. |
 
-Brought by [`DaemonBootstrapTrait`](DaemonBootstrapTrait.md): `launchDaemon()`, `handleDaemonBootstrapRequest()`, `createDaemonBootstrapToken()` and the optional hook `getDaemonBootstrapData()`. With `launchDaemon()`, the transport argument given to the daemon is `--socket <getDaemonSocketPath()>`.
+Brought by [`BaseDaemonTrait`](BaseDaemonTrait.md): `launchDaemon()`, `isDaemonRunning()`, `stopDaemon()`, `handleDaemonCallback()` and the optional hook `getDaemonBootstrapData()`. With `launchDaemon()`, the transport argument given to the daemon is `--socket <plugin tmp folder>/daemon.sock`.
 
 ### `sendToDaemon()` and `requestDaemon()`
 
@@ -44,13 +44,23 @@ class pluginTemplate extends eqLogic {
         ];
     }
 
+    public static function deamon_info() {
+        $return = ['log' => __CLASS__, 'launchable' => 'ok']; // your own configuration check
+        $return['state'] = self::isDaemonRunning() ? 'ok' : 'nok';
+        return $return;
+    }
+
+    public static function deamon_stop() {
+        self::stopDaemon();
+    }
+
     public static function deamon_start() {
         self::deamon_stop();
         $path = realpath(__DIR__ . '/../../resources');
-        self::launchDaemon(
+        return self::launchDaemon( // waits until the daemon has started
             self::PYTHON_PATH,
             "{$path}/mydaemond.py",
-            network::getNetworkAccess('internal', 'proto:127.0.0.1:port:comp') . '/plugins/pluginTemplate/core/php/jeeCallback.php'
+            'core/php/jeeCallback.php' // path of the callback in the plugin folder
         );
     }
 
@@ -62,11 +72,11 @@ class pluginTemplate extends eqLogic {
 }
 ```
 
-The callback file must answer the bootstrap, see [`DaemonBootstrapTrait`](DaemonBootstrapTrait.md#setup).
+The callback file must use `handleDaemonCallback()`, see [`BaseDaemonTrait`](BaseDaemonTrait.md#setup).
 
 ## Daemon side
 
-In addition to the bootstrap exchange described in [`DaemonBootstrapTrait`](DaemonBootstrapTrait.md#daemon-side), the daemon must:
+In addition to the bootstrap exchange described in [`BaseDaemonTrait`](BaseDaemonTrait.md#daemon-side), the daemon must:
 
 - listen on the Unix socket given by `--socket`, created with restrictive permissions (owner and group only: `0660`);
 - read one JSON message per connection until the end of the stream, check its `apikey`, then handle the message; the answer, if any, is written back on the same connection.
@@ -75,8 +85,8 @@ In addition to the bootstrap exchange described in [`DaemonBootstrapTrait`](Daem
 
 For a daemon written in Python, the library [`jeedomdaemon`](https://github.com/Mips2648/jeedom-daemon-py) handles all of this from **version 3** (`jeedomdaemon>=3` in `resources/requirements.txt`, Python 3.11 or later):
 
-- its requests to the callback carry the API key in the `X-API-Key` header: check it with [`denyUnauthorizedDaemonRequest()`](DaemonBootstrapTrait.md#denyunauthorizeddaemonrequest-isdaemonrequestauthorized-and-getdaemonrequestapikey), not `init('apikey')`;
-- `--socket` and `--token` given by `launchDaemon()` are understood without any code; see [`DaemonBootstrapTrait`](DaemonBootstrapTrait.md#with-jeedomdaemon) for the secrets returned by `getDaemonBootstrapData()`;
+- its requests to the callback carry the API key in the `X-API-Key` header: check it with [`handleDaemonCallback()`](BaseDaemonTrait.md#handledaemoncallback), not `init('apikey')`;
+- `--socket` and `--token` given by `launchDaemon()` are understood without any code; see [`BaseDaemonTrait`](BaseDaemonTrait.md#with-jeedomdaemon) for the secrets returned by `getDaemonBootstrapData()`;
 - the `apikey` is checked and removed before your `on_message` callback receives the message as a `dict`;
 - what `on_message` returns is sent back to `requestDaemon()` as `{"status": "ok", "result": ...}`, and an exception or a rejected message as `{"status": "error", "error": "..."}`.
 
