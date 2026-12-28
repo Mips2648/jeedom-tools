@@ -8,11 +8,11 @@ use log;
 /**
  * Daemon reached through a Unix socket protected by file permissions.
  *
- * Also provides launchDaemon() and handleDaemonBootstrapRequest() (see DaemonBootstrapTrait):
- * the daemon is started with a one-time token and no secret on its command line.
+ * Also provides, through BaseDaemonTrait, launchDaemon(), isDaemonRunning(), stopDaemon() and
+ * handleDaemonCallback(): the daemon is started with a one-time token and no secret on its command line.
  */
 trait UnixSocketDaemonTrait {
-    use DaemonBootstrapTrait;
+    use BaseDaemonTrait;
 
     /** Path of the Unix socket on which the daemon listens. */
     private static function getDaemonSocketPath(): string {
