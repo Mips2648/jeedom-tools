@@ -1,0 +1,22 @@
+name: translate
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths:
+      - 'src/**'
+      - '.github/workflows/translations.yml'
+
+jobs:
+  auto-translate:
+    runs-on: ubuntu-latest
+    steps:
+      # project_type: library only exists on the feat/library-mode branch of plugins-translations for now
+      - uses: Mips2648/plugins-translations@feat/library-mode
+        with:
+          project_type: library
+          deepl_api_key: ${{ secrets.DEEPL_API_KEY }}
+          target_languages: "en_US,es_ES,de_DE,it_IT,pt_PT"
+          use_core_translations: false
