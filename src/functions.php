@@ -32,10 +32,10 @@ if (!function_exists(__NAMESPACE__ . '\__')) {
             $translations[$language] = is_array($decoded) ? $decoded : [];
         }
 
-        $root = str_replace('\\', '/', dirname(__DIR__)) . '/';
         $key = str_replace('\\', '/', $name);
-        if (strpos($key, $root) === 0) {
-            $key = substr($key, strlen($root));
+        $position = strrpos($key, '/src/');
+        if ($position !== false) {
+            $key = substr($key, $position + 1);
         }
 
         $translation = $translations[$language][$key][$content] ?? '';
