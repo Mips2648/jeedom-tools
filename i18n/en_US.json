@@ -1,0 +1,26 @@
+{
+    "src\/BaseDaemonTrait.php": {
+        "Arrêt du démon": "Stopping the daemon",
+        "Bootstrap du démon refusé : appel non local": "Daemon bootstrap failed: non-local call",
+        "Bootstrap du démon refusé : jeton inconnu, déjà utilisé ou expiré": "Daemon bootstrap failed: unknown, already used, or expired token",
+        "Démon démarré": "Daemon started",
+        "Impossible de lancer le démon, consultez le log": "Unable to start the daemon; check the log",
+        "Lancement du démon": "Starting the daemon",
+        "Le démon ne s'est pas arrêté, arrêt forcé": "The daemon did not stop; forced shutdown",
+        "Requête du démon refusée : clé API absente ou invalide": "Daemon request denied: API key missing or invalid",
+        "Requête du démon refusée : le contenu n'est pas un JSON valide": "Daemon request rejected: the content is not valid JSON"
+    },
+    "src\/EqLogicTrait.php": {
+        "Fichier de configuration incorrect :": "Invalid configuration file:",
+        "Fichier de configuration non trouvé :": "Configuration file not found:",
+        "La méthode executeAsync de EqLogicTrait est obsolète, utilisez utils::executeAsync(__CLASS__, ...) à la place": "The `executeAsync` method of `EqLogicTrait` is deprecated; use `utils::executeAsync(__CLASS__, ...)` instead"
+    },
+    "src\/TcpSocketDaemonTrait.php": {
+        "Démon injoignable :": "Daemon unreachable:",
+        "Veuillez implémenter la méthode statique getSocketPort() et renvoyer un numéro de port valide": "Please implement the static method getSocketPort() and return a valid port number",
+        "Échec de l'envoi du message au démon": "Failed to send message to the daemon"
+    },
+    "src\/UnixSocketDaemonTrait.php": {
+        "Démon injoignable :": "Daemon unreachable:"
+    }
+}

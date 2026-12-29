@@ -1,0 +1,26 @@
+{
+    "src\/BaseDaemonTrait.php": {
+        "Arrêt du démon": "Arresto del demone",
+        "Bootstrap du démon refusé : appel non local": "Bootstrap del demone rifiutato: chiamata non locale",
+        "Bootstrap du démon refusé : jeton inconnu, déjà utilisé ou expiré": "Avvio del demone rifiutato: token sconosciuto, già utilizzato o scaduto",
+        "Démon démarré": "Servizio avviato",
+        "Impossible de lancer le démon, consultez le log": "Impossibile avviare il demone, consultare il log",
+        "Lancement du démon": "Avvio del servizio",
+        "Le démon ne s'est pas arrêté, arrêt forcé": "Il demone non si è fermato, arresto forzato",
+        "Requête du démon refusée : clé API absente ou invalide": "Richiesta del demone rifiutata: chiave API mancante o non valida",
+        "Requête du démon refusée : le contenu n'est pas un JSON valide": "Richiesta del demone rifiutata: il contenuto non è un JSON valido"
+    },
+    "src\/EqLogicTrait.php": {
+        "Fichier de configuration incorrect :": "File di configurazione non corretto:",
+        "Fichier de configuration non trouvé :": "File di configurazione non trovato:",
+        "La méthode executeAsync de EqLogicTrait est obsolète, utilisez utils::executeAsync(__CLASS__, ...) à la place": "Il metodo executeAsync di EqLogicTrait è obsoleto; utilizzare invece utils::executeAsync(__CLASS__, ...)"
+    },
+    "src\/TcpSocketDaemonTrait.php": {
+        "Démon injoignable :": "Demone irraggiungibile:",
+        "Veuillez implémenter la méthode statique getSocketPort() et renvoyer un numéro de port valide": "Si prega di implementare il metodo statico getSocketPort() e restituire un numero di porta valido",
+        "Échec de l'envoi du message au démon": "Impossibile inviare il messaggio al demone"
+    },
+    "src\/UnixSocketDaemonTrait.php": {
+        "Démon injoignable :": "Demone irraggiungibile:"
+    }
+}
