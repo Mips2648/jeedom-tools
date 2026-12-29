@@ -1,73 +1,47 @@
 name: "Tests PHP"
 
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  unit-tests-7-4:
+  unit-tests:
+    name: PHP ${{ matrix.php }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.2', '8.4']
 
     steps:
     - uses: actions/checkout@v7
 
-    - name: Cache Composer dependencies
-      uses: actions/cache@v6
+    - uses: shivammathur/setup-php@v2
       with:
-        path: /tmp/composer-cache
-        key: ${{ runner.os }}-${{ hashFiles('**/composer.lock') }}
+        php-version: ${{ matrix.php }}
+        extensions: mbstring, posix
+        coverage: none
+        ini-values: error_reporting=-1
 
-    - uses: php-actions/composer@v6
-      with:
-        php_extensions: mbstring
+    - run: composer validate --strict
 
-    - uses: php-actions/phpunit@v4
-      with:
-        php_version: '7.4'
-        php_extensions: mbstring
-        configuration: 'phpunit.xml'
-        testsuite: 'unit'
+    - run: composer install --no-interaction --no-progress
 
-  unit-tests-8-2:
+    - run: vendor/bin/phpunit --testsuite unit
+
+  # Single check with a stable name, to be required by the branch ruleset whatever the PHP versions in the matrix
+  tests:
+    if: always()
+    needs: unit-tests
     runs-on: ubuntu-latest
-
     steps:
-    - uses: actions/checkout@v7
-
-    - name: Cache Composer dependencies
-      uses: actions/cache@v6
-      with:
-        path: /tmp/composer-cache
-        key: ${{ runner.os }}-${{ hashFiles('**/composer.lock') }}
-
-    - uses: php-actions/composer@v6
-      with:
-        php_extensions: mbstring
-
-    - uses: php-actions/phpunit@v4
-      with:
-        php_version: '8.2'
-        php_extensions: mbstring
-        configuration: 'phpunit.xml'
-        testsuite: 'unit'
-
-  unit-tests-8-4:
-    runs-on: ubuntu-latest
-
-    steps:
-    - uses: actions/checkout@v7
-
-    - name: Cache Composer dependencies
-      uses: actions/cache@v6
-      with:
-        path: /tmp/composer-cache
-        key: ${{ runner.os }}-${{ hashFiles('**/composer.lock') }}
-
-    - uses: php-actions/composer@v6
-      with:
-        php_extensions: mbstring
-
-    - uses: php-actions/phpunit@v4
-      with:
-        php_version: '8.4'
-        php_extensions: mbstring
-        configuration: 'phpunit.xml'
-        testsuite: 'unit'
+    - run: test "${{ needs.unit-tests.result }}" = "success"
