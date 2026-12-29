@@ -64,6 +64,15 @@ class TranslationTest extends TestCase {
         );
     }
 
+    /** The traits can be loaded from the copy of the library of another plugin than the one __() comes from. */
+    public function testTraitOfAnotherCopyOfTheLibraryIsTranslated() {
+        translate::$language = self::LANGUAGE;
+        $this->assertSame(
+            'Unable to start the daemon, see the log',
+            __('Impossible de lancer le démon, consultez le log', '/src/plugins/other/vendor/mips/jeedom-tools/src/BaseDaemonTrait.php')
+        );
+    }
+
     public function testMissingTranslationReturnsTheText() {
         translate::$language = self::LANGUAGE;
         $this->assertSame('Autre texte', __('Autre texte', self::libraryFile('src/BaseDaemonTrait.php')));
