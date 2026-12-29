@@ -1,6 +1,8 @@
 <?php
 
 namespace {
+    require_once __DIR__ . '/stubs/translate.php';
+
     if (!class_exists('jeedom')) {
         /** Minimal stub of the Jeedom core class used by BaseDaemonTrait. */
         class jeedom {
@@ -181,7 +183,7 @@ namespace Mips\Tests {
 
             $this->assertFalse($this->isRunning($pid));
             $this->assertFileDoesNotExist($this->pidFile());
-            $this->assertSame(['info:Arrêt démon'], \log::$messages);
+            $this->assertSame(['info:Arrêt du démon'], \log::$messages);
         }
 
         public function testStopKillsDaemonIgnoringSigterm() {
@@ -195,7 +197,7 @@ namespace Mips\Tests {
 
             $this->assertFalse($this->isRunning($pid));
             $this->assertFileDoesNotExist($this->pidFile());
-            $this->assertSame(['info:Arrêt démon', "warning:Le démon ne s'est pas arrêté, arrêt forcé"], \log::$messages);
+            $this->assertSame(['info:Arrêt du démon', "warning:Le démon ne s'est pas arrêté, arrêt forcé"], \log::$messages);
         }
 
         public function testApiKeyFromHeader() {
@@ -268,7 +270,7 @@ namespace Mips\Tests {
             return implode("\n", $output);
         }
 
-        private const UNAUTHORIZED = 'Unauthorized|401|warning:Daemon request refused: missing or invalid API key';
+        private const UNAUTHORIZED = 'Unauthorized|401|warning:Requête du démon refusée : clé API absente ou invalide';
 
         // denyUnauthorizedDaemonRequest()
 
@@ -339,11 +341,11 @@ namespace Mips\Tests {
         }
 
         public function testCallbackRefusesInvalidBody() {
-            $this->assertSame('Bad Request|400|warning:Daemon request refused: the body is not valid JSON', $this->runCallback(['header' => 'good-key', 'body' => 'not json']));
+            $this->assertSame("Bad Request|400|warning:Requête du démon refusée : le contenu n'est pas un JSON valide", $this->runCallback(['header' => 'good-key', 'body' => 'not json']));
         }
 
         public function testCallbackRefusesEmptyBody() {
-            $this->assertSame('Bad Request|400|warning:Daemon request refused: the body is not valid JSON', $this->runCallback(['header' => 'good-key']));
+            $this->assertSame("Bad Request|400|warning:Requête du démon refusée : le contenu n'est pas un JSON valide", $this->runCallback(['header' => 'good-key']));
         }
 
         public function testCallbackAnswersBootstrapBeforeKeyCheck() {
@@ -352,11 +354,11 @@ namespace Mips\Tests {
         }
 
         public function testCallbackRefusesInvalidBootstrapToken() {
-            $this->assertSame('{"error":"invalid token"}|403|warning:Daemon bootstrap refused: unknown, already used or expired token', $this->runCallback(['body' => '{"bootstrap_token": "abc"}']));
+            $this->assertSame('{"error":"invalid token"}|403|warning:Bootstrap du démon refusé : jeton inconnu, déjà utilisé ou expiré', $this->runCallback(['body' => '{"bootstrap_token": "abc"}']));
         }
 
         public function testCallbackRefusesNonLocalBootstrap() {
-            $this->assertSame('{"error":"forbidden"}|403|warning:Daemon bootstrap refused: non local call (192.168.1.10)', $this->runCallback(['body' => '{"bootstrap_token": "abc"}', 'remote' => '192.168.1.10', 'tokenValid' => true]));
+            $this->assertSame('{"error":"forbidden"}|403|warning:Bootstrap du démon refusé : appel non local (192.168.1.10)', $this->runCallback(['body' => '{"bootstrap_token": "abc"}', 'remote' => '192.168.1.10', 'tokenValid' => true]));
         }
     }
 }

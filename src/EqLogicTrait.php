@@ -6,11 +6,11 @@ namespace Mips\JeedomTools;
 trait EqLogicTrait {
 	private static function getCommandsFileContent(string $filePath) {
 		if (!file_exists($filePath)) {
-			throw new \RuntimeException("Fichier de configuration non trouvé:{$filePath}");
+			throw new \RuntimeException(__('Fichier de configuration non trouvé :', __FILE__) . ' ' . $filePath);
 		}
 		$content = file_get_contents($filePath);
 		if (!is_json($content)) {
-			throw new \RuntimeException("Fichier de configuration incorrecte:{$filePath}");
+			throw new \RuntimeException(__('Fichier de configuration incorrect :', __FILE__) . ' ' . $filePath);
 		}
 		$content = \translate::exec($content, realpath($filePath));
 		return json_decode($content, true);
@@ -30,7 +30,7 @@ trait EqLogicTrait {
 				$cmd = new \cmd();
 				$cmd->setLogicalId($cmdDef["logicalId"]);
 				$cmd->setEqLogic_id($this->getId());
-				$cmd->setName(__($cmdDef["name"], __FILE__));
+				$cmd->setName($cmdDef["name"]);
 				if (isset($cmdDef["isHistorized"])) {
 					$cmd->setIsHistorized($cmdDef["isHistorized"]);
 				}
@@ -53,9 +53,6 @@ trait EqLogicTrait {
 			}
 			if (isset($cmdDef['display'])) {
 				foreach ($cmdDef['display'] as $key => $value) {
-					if ($key == 'title_placeholder' || $key == 'message_placeholder') {
-						$value = __($value, __FILE__);
-					}
 					$cmd->setDisplay($key, $value);
 				}
 			}
@@ -98,7 +95,7 @@ trait EqLogicTrait {
 	 * @deprecated Use utils::executeAsync(__CLASS__, ...) instead
 	 */
 	private static function executeAsync(string $_method, $_option = null, $_date = 'now') {
-		\log::add(__CLASS__, 'warning', "Method executeAsync from MipsEqLogicTrait is deprecated, please use utils::executeAsync(__CLASS__, ...) instead");
+		\log::add(__CLASS__, 'warning', __('La méthode executeAsync de EqLogicTrait est obsolète, utilisez utils::executeAsync(__CLASS__, ...) à la place', __FILE__));
 
 		\utils::executeAsync(__CLASS__, $_method, $_option, $_date);
 	}

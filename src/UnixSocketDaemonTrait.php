@@ -54,7 +54,7 @@ trait UnixSocketDaemonTrait {
     private static function exchangeWithDaemon(array $payload, bool $waitResponse, int $timeout): ?string {
         $fp = @stream_socket_client('unix://' . self::getDaemonSocketPath(), $errno, $errstr, $timeout);
         if ($fp === false) {
-            log::add(__CLASS__, 'error', "Démon injoignable : {$errstr} ({$errno})");
+            log::add(__CLASS__, 'error', __('Démon injoignable :', __FILE__) . " {$errstr} ({$errno})");
             return null;
         }
         stream_set_timeout($fp, $timeout);

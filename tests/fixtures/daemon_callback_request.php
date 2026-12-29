@@ -20,6 +20,7 @@
  */
 
 require __DIR__ . '/../../vendor/autoload.php';
+require __DIR__ . '/../stubs/translate.php';
 
 $scenario = json_decode(base64_decode($argv[1] ?? ''), true) ?: [];
 

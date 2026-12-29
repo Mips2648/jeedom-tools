@@ -21,7 +21,7 @@ trait TcpSocketDaemonTrait {
 	private static function getValidatedSocketPort(): int {
 		$port = self::getSocketPort();
 		if ($port < 1 || $port > 65535) {
-			throw new InvalidArgumentException("Please implement static function getSocketPort and return a valid port number");
+			throw new InvalidArgumentException(__('Veuillez implémenter la méthode statique getSocketPort() et renvoyer un numéro de port valide', __FILE__));
 		}
 		return $port;
 	}
@@ -45,7 +45,7 @@ trait TcpSocketDaemonTrait {
 
 		$fp = @stream_socket_client("tcp://127.0.0.1:{$port}", $errno, $errstr, $timeout);
 		if ($fp === false) {
-			log::add(__CLASS__, 'error', "Démon injoignable : {$errstr} ({$errno})");
+			log::add(__CLASS__, 'error', __('Démon injoignable :', __FILE__) . " {$errstr} ({$errno})");
 			return false;
 		}
 		stream_set_timeout($fp, $timeout);
@@ -53,7 +53,7 @@ trait TcpSocketDaemonTrait {
 		fclose($fp);
 
 		if ($written !== strlen($payLoad)) {
-			log::add(__CLASS__, 'error', "Échec de l'envoi du message au démon");
+			log::add(__CLASS__, 'error', __("Échec de l'envoi du message au démon", __FILE__));
 			return false;
 		}
 		return true;

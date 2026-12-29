@@ -116,17 +116,17 @@ trait BaseDaemonTrait {
             $cmd .= ' ' . $name . ' ' . escapeshellarg((string) $value);
         }
 
-        log::add(__CLASS__, 'info', 'Lancement démon');
+        log::add(__CLASS__, 'info', __('Lancement du démon', __FILE__));
         cache::byKey(self::daemonStartedCacheKey())->remove();
         $launchedAt = time();
         exec($cmd . ' >> ' . escapeshellarg(log::getPathToLog(__CLASS__ . '_daemon')) . ' 2>&1 &');
 
         if (!self::waitForDaemonStarted($launchedAt)) {
-            log::add(__CLASS__, 'error', 'Impossible de lancer le démon, consultez le log ' . __CLASS__ . '_daemon', 'unableStartDeamon');
+            log::add(__CLASS__, 'error', __('Impossible de lancer le démon, consultez le log', __FILE__) . ' ' . __CLASS__ . '_daemon', 'unableStartDeamon');
             return false;
         }
         message::removeAll(__CLASS__, 'unableStartDeamon');
-        log::add(__CLASS__, 'info', 'Démon démarré');
+        log::add(__CLASS__, 'info', __('Démon démarré', __FILE__));
         return true;
     }
 
@@ -177,7 +177,7 @@ trait BaseDaemonTrait {
             self::removeDaemonPidFile();
             return;
         }
-        log::add(__CLASS__, 'info', 'Arrêt démon');
+        log::add(__CLASS__, 'info', __('Arrêt du démon', __FILE__));
         self::signalProcess($pid, 15); // SIGTERM: the daemon stops by itself and can run on_stop
 
         $deadline = microtime(true) + static::daemonStopTimeout();
@@ -185,7 +185,7 @@ trait BaseDaemonTrait {
             usleep(100000);
         }
         if (self::isProcessAlive($pid)) {
-            log::add(__CLASS__, 'warning', 'Le démon ne s\'est pas arrêté, arrêt forcé');
+            log::add(__CLASS__, 'warning', __("Le démon ne s'est pas arrêté, arrêt forcé", __FILE__));
             self::signalProcess($pid, 9); // SIGKILL
         }
         self::removeDaemonPidFile();
@@ -258,7 +258,7 @@ trait BaseDaemonTrait {
 
         $data = json_decode(self::readDaemonRequestBody(), true);
         if (!is_array($data)) {
-            log::add(__CLASS__, 'warning', 'Daemon request refused: the body is not valid JSON');
+            log::add(__CLASS__, 'warning', __("Requête du démon refusée : le contenu n'est pas un JSON valide", __FILE__));
             http_response_code(400);
             echo 'Bad Request';
             exit;
@@ -291,7 +291,7 @@ trait BaseDaemonTrait {
         if (self::isDaemonRequestAuthorized()) {
             return;
         }
-        log::add(__CLASS__, 'warning', 'Daemon request refused: missing or invalid API key');
+        log::add(__CLASS__, 'warning', __('Requête du démon refusée : clé API absente ou invalide', __FILE__));
         http_response_code(401);
         echo 'Unauthorized';
         exit;
@@ -370,7 +370,7 @@ trait BaseDaemonTrait {
         // The daemon always calls locally. Adapt if the daemon runs in another container.
         $remote = $_SERVER['REMOTE_ADDR'] ?? '';
         if (!in_array($remote, ['127.0.0.1', '::1'], true)) {
-            log::add(__CLASS__, 'warning', "Daemon bootstrap refused: non local call ({$remote})");
+            log::add(__CLASS__, 'warning', __('Bootstrap du démon refusé : appel non local', __FILE__) . " ({$remote})");
             http_response_code(403);
             echo json_encode(['error' => 'forbidden']);
             exit;
@@ -382,7 +382,7 @@ trait BaseDaemonTrait {
         $entry->remove();
 
         if ($expires < time()) {
-            log::add(__CLASS__, 'warning', 'Daemon bootstrap refused: unknown, already used or expired token');
+            log::add(__CLASS__, 'warning', __('Bootstrap du démon refusé : jeton inconnu, déjà utilisé ou expiré', __FILE__));
             http_response_code(403);
             echo json_encode(['error' => 'invalid token']);
             exit;
