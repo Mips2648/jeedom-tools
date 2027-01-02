@@ -51,7 +51,7 @@ A generic example of json file, below you will see more details information:
             "name": "CPU",
             "type": "info",
             "subtype": "numeric",
-            "unite": "%",
+            "unit": "%",
             "isVisible": 1,
             "isHistorized": 1,
             "configuration": {

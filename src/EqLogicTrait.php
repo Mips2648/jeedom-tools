@@ -56,8 +56,10 @@ trait EqLogicTrait {
 					$cmd->setDisplay($key, $value);
 				}
 			}
-			if (isset($cmdDef["unite"])) {
-				$cmd->setUnite($cmdDef["unite"]);
+			// "unite" is the legacy key, kept for existing configuration files
+			$unit = $cmdDef["unit"] ?? $cmdDef["unite"] ?? null;
+			if ($unit !== null) {
+				$cmd->setUnite($unit);
 			}
 
 			if (isset($cmdDef['configuration'])) {
