@@ -86,7 +86,7 @@ self::launchDaemon(self::PYTHON_PATH, "{$path}/mydaemond.py", $callback);       
 self::launchDaemon('node', "{$path}/mydaemond.js", $callback);                          // Node.js
 ```
 
-`$callback` is the path of the callback file in the plugin folder, for example `'core/php/jeeMyPlugin.php'`. `launchDaemon()` builds its URL on `127.0.0.1` (`network::getNetworkAccess('internal', 'proto:127.0.0.1:port:comp')`, then `/plugins/<plugin id>/` and the path): the daemon runs on the same machine, and the bootstrap only accepts local calls. A full URL, starting with `http://` or `https://`, is still accepted and used as is.
+`$callback` is the path of the callback file in the plugin folder, for example `'core/php/jeeMyPlugin.php'`. `launchDaemon()` builds its URL on `127.0.0.1` (`network::getNetworkAccess('internal', 'proto:127.0.0.1:port:comp')`, then `/plugins/<plugin id>/` and the path): the daemon runs on the same machine, and the bootstrap only accepts local calls. On Docker, the core replaces `127.0.0.1` by the internal address of Jeedom; see [Docker](#docker). A full URL, starting with `http://` or `https://`, is still accepted and used as is.
 
 Arguments given to the daemon:
 
@@ -94,7 +94,7 @@ Arguments given to the daemon:
 | --- | --- |
 | `--loglevel` | Jeedom log level of the plugin, converted with `log::convertLogLevel()` |
 | transport argument | `--socketport <port>` with `TcpSocketDaemonTrait`, `--socket <path>` with `UnixSocketDaemonTrait` |
-| `--callback` | URL of the callback, built from `$callback` on `127.0.0.1` |
+| `--callback` | URL of the callback, built from `$callback` on `127.0.0.1` (on Docker, on the internal address of Jeedom) |
 | `--cycle` | `$cycle`: how often, in seconds, the daemon sends its pending data to the callback; `0.5` by default |
 | `--token` | the one-time [bootstrap](#bootstrap) token |
 | `--pid` | `<plugin tmp folder>/daemon.pid` |
@@ -181,7 +181,13 @@ The token:
 - is 32 random bytes (64 hexadecimal characters);
 - is valid for 5 seconds by default (see `daemonBootstrapTtl()`) and can be used once;
 - is never stored as is: only its SHA-256 hash is kept in the Jeedom cache;
-- is only accepted from `127.0.0.1` or `::1`.
+- is only accepted from `127.0.0.1` or `::1`, or, on Docker, from an address of the IP whitelist of Jeedom (see below).
+
+### Docker
+
+On Docker, the daemon calls Jeedom on its internal address, and the address Jeedom sees depends on the network of the container (address of the host, of the gateway...). The bootstrap is therefore checked with `jeedom::apiModeResult('localhost')`, which on Docker accepts the addresses of the IP whitelist of the Jeedom configuration (`security::whiteips`, by default `127.0.0.1;192.168.*.*;10.*.*.*;172.*.*.*`). This requires Jeedom 4.4.2 or later.
+
+If the daemon does not start and the log of the plugin shows `Bootstrap du démon refusé : appel non local (<address>)` (translated into the language of Jeedom), add this address to the whitelist.
 
 ### `getDaemonBootstrapData()`
 
@@ -271,4 +277,3 @@ If Jeedom refuses the token or cannot be reached, the daemon does not start. See
 
 - The token is visible in `ps` for the short time the daemon is starting, but it is useless as soon as the daemon has used it, or once it has expired (5 seconds by default).
 - The API key remains necessary: the daemon still authenticates its calls to the plugin callback with it, and the callback is reached over HTTP.
-- If Jeedom and the daemon run in different containers, the bootstrap request does not come from `127.0.0.1` and is refused.

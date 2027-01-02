@@ -89,7 +89,7 @@ trait BaseDaemonTrait {
      *                            self::PYTHON_PATH for a venv managed by the plugin, 'node', 'python3 -u')
      * @param string $script      path of the daemon script, escaped with escapeshellarg()
      * @param string $callback    path of the callback file in the plugin folder, e.g. 'core/php/jeeMyPlugin.php':
-     *                            the URL is built on 127.0.0.1, the only address the bootstrap accepts.
+     *                            the URL is built on 127.0.0.1 (on Docker, on the internal address of Jeedom).
      *                            A full URL (http:// or https://) is used as is.
      * @param float  $cycle       how often, in seconds, the daemon sends its pending data to the callback (--cycle)
      * @param array  $extraArgs   additional NON sensitive arguments, e.g. ['--maxchangespercycle' => 1000];
@@ -132,7 +132,8 @@ trait BaseDaemonTrait {
 
     /**
      * URL of the plugin callback, on 127.0.0.1: the daemon runs on the same machine, and the bootstrap
-     * only accepts local calls. A full URL is returned as is.
+     * only accepts local calls. On Docker, the core uses the internal address of Jeedom instead.
+     * A full URL is returned as is.
      */
     private static function getDaemonCallbackUrl(string $callback): string {
         if (preg_match('#^https?://#i', $callback)) {
@@ -367,9 +368,10 @@ trait BaseDaemonTrait {
     private static function answerDaemonBootstrap(string $token): void {
         header('Content-Type: application/json');
 
-        // The daemon always calls locally. Adapt if the daemon runs in another container.
+        // Local calls only. On Docker, network::getNetworkAccess() replaces 127.0.0.1 by the internal address of Jeedom and the
+        // source address depends on the network mode: the 'localhost' mode of the core then checks its IP whitelist instead.
         $remote = $_SERVER['REMOTE_ADDR'] ?? '';
-        if (!in_array($remote, ['127.0.0.1', '::1'], true)) {
+        if (!in_array($remote, ['127.0.0.1', '::1'], true) && !jeedom::apiModeResult('localhost')) {
             log::add(__CLASS__, 'warning', __('Bootstrap du démon refusé : appel non local', __FILE__) . " ({$remote})");
             http_response_code(403);
             echo json_encode(['error' => 'forbidden']);

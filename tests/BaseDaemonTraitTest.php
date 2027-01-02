@@ -357,6 +357,19 @@ namespace Mips\Tests {
             $this->assertSame('{"error":"invalid token"}|403|warning:Bootstrap du démon refusé : jeton inconnu, déjà utilisé ou expiré', $this->runCallback(['body' => '{"bootstrap_token": "abc"}']));
         }
 
+        public function testCallbackAnswersBootstrapAllowedByTheCore() {
+            // on Docker the daemon calls with the address of the host or of the gateway: the core checks its IP whitelist
+            $this->assertSame('{"apikey":"good-key"}|false|', $this->runCallback(['body' => '{"bootstrap_token": "abc"}', 'remote' => '192.168.1.10', 'coreAllows' => true, 'tokenValid' => true]));
+        }
+
+        public function testCallbackChecksTokenOfBootstrapAllowedByTheCore() {
+            $this->assertSame('{"error":"invalid token"}|403|warning:Bootstrap du démon refusé : jeton inconnu, déjà utilisé ou expiré', $this->runCallback(['body' => '{"bootstrap_token": "abc"}', 'remote' => '192.168.1.10', 'coreAllows' => true]));
+        }
+
+        public function testCallbackAnswersIpv6LocalBootstrap() {
+            $this->assertSame('{"apikey":"good-key"}|false|', $this->runCallback(['body' => '{"bootstrap_token": "abc"}', 'remote' => '::1', 'tokenValid' => true]));
+        }
+
         public function testCallbackRefusesNonLocalBootstrap() {
             $this->assertSame('{"error":"forbidden"}|403|warning:Bootstrap du démon refusé : appel non local (192.168.1.10)', $this->runCallback(['body' => '{"bootstrap_token": "abc"}', 'remote' => '192.168.1.10', 'tokenValid' => true]));
         }
