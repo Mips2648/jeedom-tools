@@ -11,6 +11,7 @@
  *   test        test url parameter
  *   body        raw body of the request
  *   remote      REMOTE_ADDR (default: 127.0.0.1)
+ *   coreAllows  whether the core accepts the caller in 'localhost' mode, e.g. IP whitelist on Docker (default: false)
  *   tokenValid  whether the bootstrap token is known and not expired (default: false)
  *   startedAgo  seconds since the start-up test was received, as seen by waitStarted (default: none received)
  *   launchedAgo seconds since the daemon was launched, for waitStarted (default: 0)
@@ -31,6 +32,10 @@ class jeedom {
 
     public static function getApiKey($plugin = 'core') {
         return 'good-key';
+    }
+
+    public static function apiModeResult($mode = 'enable') {
+        return $mode === 'localhost' && ($GLOBALS['scenario']['coreAllows'] ?? false);
     }
 }
 
